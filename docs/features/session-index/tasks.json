@@ -1,0 +1,177 @@
+{
+  "slug": "session-index",
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Зібрати метадані основних файлів сесій",
+      "layer": "infra",
+      "deps": [],
+      "acs": [
+        "AC-02",
+        "AC-11"
+      ],
+      "dod": "Тести test/claude-sessions.test.js підтверджують AC-02 та metadata-only обхід AC-11; npm run verify проходить.",
+      "files_hint": [
+        "lib/claude/sessions.js",
+        "test/claude-sessions.test.js"
+      ],
+      "file": "docs/features/session-index/tasks/scan-session-metadata.md",
+      "status": "todo"
+    },
+    {
+      "id": "T2",
+      "title": "Відобразити відмови та зміни джерела у звіті сканування",
+      "layer": "infra",
+      "deps": [
+        "T1"
+      ],
+      "acs": [
+        "AC-07",
+        "AC-08",
+        "AC-09",
+        "AC-10"
+      ],
+      "dod": "Тести відмов і повторного обходу в test/claude-sessions.test.js перевіряють AC-07–AC-10 та точні лічильники; npm run verify проходить.",
+      "files_hint": [
+        "lib/claude/sessions.js",
+        "test/claude-sessions.test.js"
+      ],
+      "file": "docs/features/session-index/tasks/isolate-scan-failures.md",
+      "status": "todo"
+    },
+    {
+      "id": "T3",
+      "title": "Підготувати похідні шляхи, порядок і ліміт індексу",
+      "layer": "domain",
+      "deps": [],
+      "acs": [
+        "AC-03",
+        "AC-04",
+        "AC-05",
+        "AC-06"
+      ],
+      "dod": "Тести test/session-index.test.js перевіряють AC-03–AC-06, сортування до ліміту та повторювані рівні дати; npm run verify проходить.",
+      "files_hint": [
+        "lib/session-index.js",
+        "test/session-index.test.js"
+      ],
+      "file": "docs/features/session-index/tasks/prepare-session-index.md",
+      "status": "todo"
+    },
+    {
+      "id": "T4",
+      "title": "Показати метадані сесій і повні значення полів",
+      "layer": "ui",
+      "deps": [
+        "T1",
+        "T3"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-03",
+        "AC-12"
+      ],
+      "dod": "Тести test/session-index-view.test.js перевіряють AC-01, AC-03 та AC-12 для звичайних, довгих і ворожих імен; npm run verify проходить.",
+      "files_hint": [
+        "views/session-index.js",
+        "public/style.css",
+        "test/session-index-view.test.js"
+      ],
+      "file": "docs/features/session-index/tasks/render-session-rows.md",
+      "status": "todo"
+    },
+    {
+      "id": "T5",
+      "title": "Додати GET-форму кількості й пояснення станів джерела",
+      "layer": "ui",
+      "deps": [
+        "T2",
+        "T4"
+      ],
+      "acs": [
+        "AC-05",
+        "AC-06",
+        "AC-07",
+        "AC-08",
+        "AC-09"
+      ],
+      "dod": "Тести станів і GET-форми в test/session-index-view.test.js перевіряють AC-05–AC-09, включно з незалежними попередженнями; npm run verify проходить.",
+      "files_hint": [
+        "views/session-index.js",
+        "public/style.css",
+        "test/session-index-view.test.js"
+      ],
+      "file": "docs/features/session-index/tasks/render-controls-and-source-states.md",
+      "status": "todo"
+    },
+    {
+      "id": "T6",
+      "title": "Підключити індекс до головного HTTP-маршруту",
+      "layer": "wiring",
+      "deps": [
+        "T2",
+        "T3",
+        "T5"
+      ],
+      "acs": [
+        "AC-04",
+        "AC-05",
+        "AC-06",
+        "AC-10",
+        "AC-13"
+      ],
+      "dod": "Тести test/session-index-http.test.js та test/skeleton.test.js перевіряють AC-04–AC-06, AC-10, AC-13 і збережені можливості; npm run verify проходить.",
+      "files_hint": [
+        "lib/claude/index.js",
+        "server.js",
+        "test/session-index-http.test.js",
+        "test/skeleton.test.js"
+      ],
+      "file": "docs/features/session-index/tasks/wire-session-index-route.md",
+      "status": "todo"
+    },
+    {
+      "id": "T7",
+      "title": "Перевірити точність метаданих і межі приватності незалежно",
+      "layer": "tests",
+      "deps": [
+        "T6"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-02",
+        "AC-11",
+        "AC-12",
+        "AC-13"
+      ],
+      "dod": "Тести test/session-index-privacy.test.js порівнюють metadata oracle з HTML та доводять нуль читань журналів і записів; npm run verify проходить, ревʼю мережі й залежностей зафіксовано.",
+      "files_hint": [
+        "test/oracle.js",
+        "test/session-index-privacy.test.js"
+      ],
+      "file": "docs/features/session-index/tasks/verify-metadata-privacy-and-accuracy.md",
+      "status": "todo"
+    },
+    {
+      "id": "T8",
+      "title": "Виміряти затримку й перевірити індекс у браузері",
+      "layer": "tests",
+      "deps": [
+        "T6"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-03",
+        "AC-05",
+        "AC-13"
+      ],
+      "dod": "Локальний тест scripts/check-session-index.mjs дає p95 ≤500 ms за методикою; браузерна матриця 360/1280 × light/dark, no-JS та KPI-сценарії записані у validation.md; npm run verify проходить.",
+      "files_hint": [
+        "scripts/check-session-index.mjs",
+        "docs/features/session-index/validation.md"
+      ],
+      "file": "docs/features/session-index/tasks/validate-latency-and-accessibility.md",
+      "status": "todo"
+    }
+  ]
+}
