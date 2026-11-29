@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { sessionMetadata } from './oracle.js';
 
 function tree(t) {
   const root = fs.mkdtempSync(join(tmpdir(), 'session-scan-'));
@@ -109,6 +110,108 @@ test('AC-08/09/10: isolate failures and count each inaccessible candidate exactl
   } };
   assert.equal(scanSessions(root, allDenied).skippedProjects, 3);
   assert.equal(scanSessions(root, allDenied).sessions.length, 0);
+  assert.equal(scanSessions(root, allDenied).skippedFiles, 0);
+});
+
+test('AC-07: a source containing only unrelated entries is available and empty', async (t) => {
+  const { scanSessions } = await import('../lib/claude/sessions.js');
+  const { root, project } = tree(t);
+  fs.unlinkSync(join(project, 'empty.jsonl'));
+  fs.unlinkSync(join(project, 'broken.jsonl'));
+  fs.writeFileSync(join(root, 'unrelated.jsonl'), 'not a project');
+  assert.deepEqual(scanSessions(root), {
+    sessions: [], rootState: 'available', skippedProjects: 0, skippedFiles: 0,
+  });
+});
+
+test('AC-08/10: independent project, file and disappearing-file failures preserve exact results', async (t) => {
+  const { scanSessions } = await import('../lib/claude/sessions.js');
+  for (const scenario of ['project', 'file', 'disappearing', 'all-files']) {
+    await t.test(scenario, (t) => {
+      const { root, project } = tree(t);
+      const deniedProject = join(root, 'private-project');
+      fs.mkdirSync(deniedProject);
+      const byId = (a, b) => a.sessionId < b.sessionId ? -1 : a.sessionId > b.sessionId ? 1 : 0;
+      const expected = sessionMetadata(root).sort(byId);
+      const operations = {
+        ...fs,
+        readdirSync(path, options) {
+          if (scenario === 'project' && path === deniedProject) throw new Error('secret denied');
+          return fs.readdirSync(path, options);
+        },
+        lstatSync(path, options) {
+          if (path === join(project, 'broken.jsonl') && scenario === 'disappearing') fs.unlinkSync(path);
+          if ((scenario === 'file' && path === join(project, 'broken.jsonl'))
+            || (scenario === 'all-files' && path.endsWith('.jsonl'))) throw new Error('secret metadata denied');
+          return fs.lstatSync(path, options);
+        },
+      };
+      const report = scanSessions(root, operations);
+      report.sessions.sort(byId);
+      assert.deepEqual(report, {
+        sessions: scenario === 'project' ? expected : scenario === 'all-files' ? []
+          : expected.filter(session => session.sessionId !== 'broken'),
+        rootState: 'available', skippedProjects: scenario === 'project' ? 1 : 0,
+        skippedFiles: scenario === 'all-files' ? 2 : scenario === 'project' ? 0 : 1,
+      });
+    });
+  }
+});
+
+test('AC-09: controlled access denial never attempts other source operations or changes modes', async (t) => {
+  const { scanSessions } = await import('../lib/claude/sessions.js');
+  const { root, project } = tree(t);
+  const paths = [root, project, join(project, 'empty.jsonl'), join(project, 'broken.jsonl')];
+  const before = paths.map(path => fs.lstatSync(path).mode);
+  for (const denied of [root, project]) {
+    const forbidden = [];
+    const operations = new Proxy(fs, { get(target, name) {
+      if (typeof target[name] !== 'function') return target[name];
+      return (...args) => {
+        if (!['lstatSync', 'readdirSync'].includes(name)) {
+          forbidden.push(name);
+          throw new Error('Forbidden operation');
+        }
+        if (name === 'readdirSync' && args[0] === denied) throw new Error('secret permission denied');
+        return target[name](...args);
+      };
+    } });
+    assert.deepEqual(scanSessions(root, operations), {
+      sessions: [], rootState: denied === root ? 'unavailable' : 'available',
+      skippedProjects: denied === root ? 0 : 1, skippedFiles: 0,
+    });
+    assert.deepEqual(forbidden, []);
+    assert.deepEqual(paths.map(path => fs.lstatSync(path).mode), before);
+  }
+});
+
+test('AC-09: real OS access denial preserves root and project permissions', async (t) => {
+  const { scanSessions } = await import('../lib/claude/sessions.js');
+  for (const scope of ['root', 'project']) {
+    await t.test(scope, (t) => {
+      const { root, project } = tree(t);
+      const path = scope === 'root' ? root : project;
+      const originalMode = fs.lstatSync(path).mode & 0o777;
+      try {
+        fs.chmodSync(path, 0);
+        try {
+          fs.readdirSync(path);
+          t.skip('OS or current identity does not enforce directory mode denial');
+          return;
+        } catch (error) {
+          if (!['EACCES', 'EPERM'].includes(error.code)) throw error;
+        }
+        const before = fs.lstatSync(path).mode;
+        assert.deepEqual(scanSessions(root), {
+          sessions: [], rootState: scope === 'root' ? 'unavailable' : 'available',
+          skippedProjects: scope === 'root' ? 0 : 1, skippedFiles: 0,
+        });
+        assert.equal(fs.lstatSync(path).mode, before);
+      } finally {
+        fs.chmodSync(path, originalMode);
+      }
+    });
+  }
 });
 
 test('AC-10: every scan reflects completed additions, edits and removals', async (t) => {

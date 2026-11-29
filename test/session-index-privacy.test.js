@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import * as oracle from './oracle.js';
 import { scanSessions } from '../lib/claude/sessions.js';
 import { prepareSessionIndex } from '../lib/session-index.js';
+import { observeRuntime } from './runtime-guard.js';
 
 function snapshot(root) {
   const entries = [];
@@ -20,16 +21,6 @@ function snapshot(root) {
   }
   visit(root);
   return entries;
-}
-
-function decode(text) {
-  return text.replaceAll('&quot;', '"').replaceAll('&gt;', '>').replaceAll('&lt;', '<').replaceAll('&amp;', '&');
-}
-
-function htmlRows(html) {
-  return [...html.matchAll(/<tr>\s*<td class="id" data-label="Session">([^<]*)<\/td>\s*<td data-label="Project"><div class="project">([^<]*)<\/div><div class="project-path">Derived path: ([^<]*)<\/div><\/td>\s*<td class="num" data-label="Bytes">(\d+)<\/td>\s*<td data-label="Modified"><time datetime="([^"]+)">([^<]*)<\/time>/g)]
-    .map(m => ({ sessionId: decode(m[1]), projectName: decode(m[2]), derivedPath: decode(m[3]),
-      sizeBytes: Number(m[4]), mtimeMs: Date.parse(m[5]), utc: m[6] }));
 }
 
 test('AC-01/02/11/12/13: independent metadata oracle matches full and limited HTTP, with source integrity', async (t) => {
@@ -48,6 +39,14 @@ test('AC-01/02/11/12/13: independent metadata oracle matches full and limited HT
   fs.writeFileSync(join(project, 'artifacts', 'nested.jsonl'), 'nested');
   fs.mkdirSync(join(project, 'directory.jsonl'));
   fs.writeFileSync(join(project, 'notes.txt'), 'other');
+  // Exercise the privacy/accuracy contract on the maximum response as well.
+  for (let i = 0; i < 997 - (process.platform === 'win32' ? 0 : 1); i++) {
+    const directory = join(root, `-synthetic-project-${i % 9}`);
+    fs.mkdirSync(directory, { recursive: true });
+    const path = join(directory, `session-${i}.jsonl`);
+    fs.writeFileSync(path, 'SYNTHETIC_PRIVATE_MARKER');
+    fs.utimesSync(path, 1700000000 + i, 1700000000 + i + 0.456);
+  }
   if (process.platform !== 'win32') {
     const hostile = join(root, '-work-<img onerror="evil()">');
     fs.mkdirSync(hostile);
@@ -70,6 +69,7 @@ test('AC-01/02/11/12/13: independent metadata oracle matches full and limited HT
     };
   } });
   const expected = oracle.sessionMetadata(root);
+  assert.equal(expected.length, 1000);
   const order = records => [...records].sort((a, b) =>
     JSON.stringify([a.projectName, a.sessionId]) < JSON.stringify([b.projectName, b.sessionId]) ? -1 : 1);
   assert.deepEqual(order(scanSessions(root, operations).sessions), order(expected));
@@ -81,9 +81,21 @@ test('AC-01/02/11/12/13: independent metadata oracle matches full and limited HT
   const sorted = [...expected].sort((a, b) => b.mtimeMs - a.mtimeMs
     || (a.projectName < b.projectName ? -1 : a.projectName > b.projectName ? 1 : 0)
     || (a.sessionId < b.sessionId ? -1 : a.sessionId > b.sessionId ? 1 : 0));
+  // Let node:test flush its startup events before observing application output.
+  await new Promise(resolve => setImmediate(resolve));
   for (const limit of [1, 1000]) {
-    const html = await srv.text('/?limit=' + limit);
-    const actual = htmlRows(html);
+    const guard = observeRuntime(home, srv.base);
+    let html;
+    try {
+      html = await srv.text('/?limit=' + limit);
+    } finally {
+      guard.restore();
+    }
+    assert.ok(guard.events.metadata.length >= expected.length);
+    assert.deepEqual(guard.events.forbiddenFiles, []);
+    assert.deepEqual(guard.events.externalNetwork, []);
+    assert.deepEqual(guard.events.logs, []);
+    const actual = oracle.sessionRows(html);
     assert.deepEqual(actual.map(({ utc, ...row }) => row), sorted.slice(0, limit).map(row => ({
       ...row, mtimeMs: Math.floor(row.mtimeMs / 1000) * 1000, derivedPath: row.projectName.replaceAll('-', '/'),
     })));

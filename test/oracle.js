@@ -32,6 +32,15 @@ export function sessionMetadata(projectsDir) {
   });
 }
 
+// Decode rendered table cells independently of the production renderer.
+export function sessionRows(html) {
+  const decode = text => text.replaceAll('&quot;', '"').replaceAll('&gt;', '>')
+    .replaceAll('&lt;', '<').replaceAll('&amp;', '&');
+  return [...html.matchAll(/<tr>\s*<td class="id" data-label="Session">([^<]*)<\/td>\s*<td data-label="Project"><div class="project">([^<]*)<\/div><div class="project-path">Derived path: ([^<]*)<\/div><\/td>\s*<td class="num" data-label="Bytes">(\d+)<\/td>\s*<td data-label="Modified"><time datetime="([^"]+)">([^<]*)<\/time>/g)]
+    .map(m => ({ sessionId: decode(m[1]), projectName: decode(m[2]), derivedPath: decode(m[3]),
+      sizeBytes: Number(m[4]), mtimeMs: Date.parse(m[5]), utc: m[6] }));
+}
+
 // `grep -o <needle> | wc -l` : occurrences, not lines. `needle` is a string or a global RegExp.
 export function countOccurrences(text, needle) {
   if (needle instanceof RegExp) return (text.match(needle) ?? []).length;

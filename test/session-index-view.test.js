@@ -79,3 +79,20 @@ test('AC-01/12: full long values remain text, including markup and attribute inj
   assert.doesNotMatch(html, /<script|<img|onerror="/);
   assert.equal((html.match(/<tbody>[\s\S]*?<tr>/g) || []).length, 1);
 });
+
+test('AC-08/10: skip warnings accompany preserved, sorted and limited rows', async () => {
+  const { renderSessionIndex } = await import('../views/session-index.js');
+  const sessions = [
+    { projectName: 'p', sessionId: 'older', sizeBytes: 1, mtimeMs: 0 },
+    { projectName: 'p', sessionId: 'newer', sizeBytes: 2, mtimeMs: 1000 },
+  ];
+  for (const skips of [{ skippedProjects: 1, skippedFiles: 0 }, { skippedProjects: 0, skippedFiles: 1 }]) {
+    const html = renderSessionIndex(page(sessions, skips, ['1']));
+    assert.match(html, /Showing 1 of 2 available sessions/);
+    assert.match(html, />newer</);
+    assert.doesNotMatch(html, />older<|No sessions found/);
+    assert.ok(html.includes(`Skipped projects: ${skips.skippedProjects}; skipped files: ${skips.skippedFiles}`));
+    assert.match(html, /Only available sessions are counted/);
+    assert.equal((html.match(/class="note"/g) || []).length, 1);
+  }
+});
