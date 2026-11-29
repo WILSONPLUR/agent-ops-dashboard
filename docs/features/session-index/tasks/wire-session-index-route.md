@@ -9,8 +9,8 @@ files_hint: ["lib/claude/index.js", "server.js", "test/session-index-http.test.j
 owner: "maintainer"
 estimate: "4h"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T6 — Підключити індекс до головного HTTP-маршруту
@@ -167,3 +167,7 @@ OpenAPI-документа на диску немає; контракт стор
 - [ ] Тести test/session-index-http.test.js та test/skeleton.test.js перевіряють AC-04–AC-06, AC-10, AC-13 і збережені можливості; npm run verify проходить.
 - [ ] Усі наведені межі приватності та архітектури збережені; зміна вкладається в один робочий день й орієнтовно до 500 LOC.
 - [ ] `npm run verify` виконано; його результат записано фактично. Окремих lint/vet-команд у репозиторії немає.
+
+### Implementation evidence
+
+RED: головна повертала 0 рядків замість 50 (GOOD red). GATE: npm run verify — 17/17 pass; перевірено свіжість HTTP, повторення limit, health/CSP/навігацію/статику; integration NON-red, lint/vet не налаштовані.

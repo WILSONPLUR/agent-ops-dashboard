@@ -128,7 +128,7 @@
         "test/skeleton.test.js"
       ],
       "file": "docs/features/session-index/tasks/wire-session-index-route.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T7",
