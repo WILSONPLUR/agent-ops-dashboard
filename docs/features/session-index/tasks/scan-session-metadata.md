@@ -9,8 +9,8 @@ files_hint: ["lib/claude/sessions.js", "test/claude-sessions.test.js"]
 owner: "maintainer"
 estimate: "4h"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T1 — Зібрати метадані основних файлів сесій
@@ -120,3 +120,7 @@ Internal — no API surface.
 - [ ] Тести test/claude-sessions.test.js підтверджують AC-02 та metadata-only обхід AC-11; npm run verify проходить.
 - [ ] Усі наведені межі приватності та архітектури збережені; зміна вкладається в один робочий день й орієнтовно до 500 LOC.
 - [ ] `npm run verify` виконано; його результат записано фактично. Окремих lint/vet-команд у репозиторії немає.
+
+### Implementation evidence
+
+RED: відсутній модуль сканера (GOOD red). GATE: npm run verify — 5/5 pass; integration NON-red (окремої команди немає); lint/vet не налаштовані.

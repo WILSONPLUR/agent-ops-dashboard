@@ -16,7 +16,7 @@
         "test/claude-sessions.test.js"
       ],
       "file": "docs/features/session-index/tasks/scan-session-metadata.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T2",

@@ -5,7 +5,7 @@ Step: `SELECT` · `RED` · `GREEN` · `REFACTOR` · `GATE` · `REVIEW` · `COMMI
 
 | # | Task | Layer | Owner | Estimate | Blocked by | Status | Step |
 |---|---|---|---|---|---|---|---|
-| T1 | [Зібрати метадані основних файлів сесій](./scan-session-metadata.md) | infra | maintainer | 4h | — | todo | — |
+| T1 | [Зібрати метадані основних файлів сесій](./scan-session-metadata.md) | infra | maintainer | 4h | — | done | COMMIT |
 | T2 | [Відобразити відмови та зміни джерела у звіті сканування](./isolate-scan-failures.md) | infra | maintainer | 4h | T1 | todo | — |
 | T3 | [Підготувати похідні шляхи, порядок і ліміт індексу](./prepare-session-index.md) | domain | maintainer | 4h | — | todo | — |
 | T4 | [Показати метадані сесій і повні значення полів](./render-session-rows.md) | ui | maintainer | 4h | T1, T3 | todo | — |
