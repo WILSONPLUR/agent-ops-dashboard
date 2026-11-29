@@ -1,7 +1,7 @@
 // Ground truth straight off disk, in plain Node. Shelling out to find / grep / wc / jq would break
 // `npm run verify` on Windows and on any machine without jq, so the oracles stay dependency-free.
 import { readdirSync, readFileSync, lstatSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, basename, dirname } from 'node:path';
 
 // `find <dir> -name '*.jsonl' -type f` ; with exactDepth = 2 it is `-mindepth 2 -maxdepth 2`,
 // i.e. only <project>/<sessionId>.jsonl, not the subagent transcripts nested deeper.
@@ -21,6 +21,15 @@ export function sessionFiles(projectsDir, { exactDepth = null } = {}) {
   };
   walk(projectsDir, 1);
   return out.sort();
+}
+
+// Metadata-only ground truth for the session index; never parse journal contents.
+export function sessionMetadata(projectsDir) {
+  return sessionFiles(projectsDir, { exactDepth: 2 }).map(path => {
+    const stat = lstatSync(path);
+    return { projectName: basename(dirname(path)), sessionId: basename(path).slice(0, -6),
+      sizeBytes: stat.size, mtimeMs: stat.mtimeMs };
+  });
 }
 
 // `grep -o <needle> | wc -l` : occurrences, not lines. `needle` is a string or a global RegExp.

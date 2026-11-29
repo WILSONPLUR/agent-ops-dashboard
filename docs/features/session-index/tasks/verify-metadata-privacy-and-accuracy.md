@@ -9,8 +9,8 @@ files_hint: ["test/oracle.js", "test/session-index-privacy.test.js"]
 owner: "maintainer"
 estimate: "4h"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T7 — Перевірити точність метаданих і межі приватності незалежно
@@ -163,3 +163,7 @@ OpenAPI-документа на диску немає; контракт стор
 - [ ] Тести test/session-index-privacy.test.js порівнюють metadata oracle з HTML та доводять нуль читань журналів і записів; npm run verify проходить, ревʼю мережі й залежностей зафіксовано.
 - [ ] Усі наведені межі приватності та архітектури збережені; зміна вкладається в один робочий день й орієнтовно до 500 LOC.
 - [ ] `npm run verify` виконано; його результат записано фактично. Окремих lint/vet-команд у репозиторії немає.
+
+### Implementation evidence
+
+RED: відсутній metadata-oracle (GOOD red). GATE: npm run verify — 18/18 pass; 0 спроб читання вмісту/запису через контрольовані операції; SHA-256, права та mtime дерева незмінні. Переглянуто runtime diff: залежності й lockfile не змінені; нових мережевих викликів/логування немає; CSP, theme.js і bind 127.0.0.1 незмінні; усі поля renderer проходять esc(). Це структурна перевірка реалізації; незалежний security review залишається наступним етапом. Integration NON-red; lint/vet не налаштовані.

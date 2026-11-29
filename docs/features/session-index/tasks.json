@@ -150,7 +150,7 @@
         "test/session-index-privacy.test.js"
       ],
       "file": "docs/features/session-index/tasks/verify-metadata-privacy-and-accuracy.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T8",
