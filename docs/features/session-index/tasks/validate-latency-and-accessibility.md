@@ -9,8 +9,8 @@ files_hint: ["scripts/check-session-index.mjs", "docs/features/session-index/val
 owner: "maintainer"
 estimate: "4h"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "blocked"
+step: "GATE — pending developer KPI"
 ---
 
 # T8 — Виміряти затримку й перевірити індекс у браузері
@@ -161,3 +161,7 @@ OpenAPI-документа на диску немає; контракт стор
 - [ ] Локальний тест scripts/check-session-index.mjs дає p95 ≤500 ms за методикою; браузерна матриця 360/1280 × light/dark, no-JS та KPI-сценарії записані у validation.md; npm run verify проходить.
 - [ ] Усі наведені межі приватності та архітектури збережені; зміна вкладається в один робочий день й орієнтовно до 500 LOC.
 - [ ] `npm run verify` виконано; його результат записано фактично. Окремих lint/vet-команд у репозиторії немає.
+
+### Implementation evidence
+
+RED: перевірочний скрипт відсутній (GOOD red). Технічні ворота: npm run verify — 18/18 pass; benchmark p95 13.348334 ms, 30 відповідей по 1000 рядків; браузерна матриця 360/1280 × light/dark і no-JS пройшла. Докладні фактичні результати у ../validation.md. Blocked: немає фактичних результатів розробника для пошуку 3 сесій і розпізнавання 4 станів джерела (§7 spec); запит передано користувачу. Технічну частину збережено окремим checkpoint-комітом без проголошення T8 done. Integration NON-red; lint/vet не налаштовані.
