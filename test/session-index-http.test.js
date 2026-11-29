@@ -5,6 +5,17 @@ import { mkdtempSync, mkdirSync, writeFileSync, utimesSync, unlinkSync, rmSync }
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
+test('AC-13: the session index preserves the dashboard shell and stylesheet', async (t) => {
+  const srv = await startServer();
+  t.after(() => srv.close());
+  const html = await srv.text('/');
+  assert.match(html, /aria-current="page">Dashboard/);
+  assert.match(html, /<h1>Session index<\/h1>/);
+  assert.match(html, /Read-only\. Nothing here writes/);
+  assert.match(html, /<form[^>]+method="get"/);
+  assert.equal((await srv.get('/style.css')).status, 200);
+});
+
 test('AC-04/05/06/10: HTTP composes fresh metadata, canonical query limits and global order', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'session-http-'));
   const previous = process.env.CLAUDE_HOME;

@@ -16,11 +16,6 @@ test('the shell renders and declares a CSP', async () => {
   const html = await srv.text('/');
   assert.match(html, /<title>agent-ops<\/title>/);
   assert.match(html, /Content-Security-Policy/);
-  assert.match(html, /aria-current="page">Dashboard/);
-  assert.match(html, /<h1>Session index<\/h1>/);
-  assert.match(html, /Read-only\. Nothing here writes/);
-  assert.match(html, /<form[^>]+method="get"/);
-  assert.equal((await srv.get('/style.css')).status, 200);
 });
 
 test('the shell loads the theme script before the stylesheet and renders the theme toggle', async () => {
