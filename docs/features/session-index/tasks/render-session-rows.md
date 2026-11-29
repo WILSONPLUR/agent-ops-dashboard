@@ -9,8 +9,8 @@ files_hint: ["views/session-index.js", "public/style.css", "test/session-index-v
 owner: "maintainer"
 estimate: "4h"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T4 — Показати метадані сесій і повні значення полів
@@ -144,3 +144,7 @@ Internal — no API surface.
 - [ ] Тести test/session-index-view.test.js перевіряють AC-01, AC-03 та AC-12 для звичайних, довгих і ворожих імен; npm run verify проходить.
 - [ ] Усі наведені межі приватності та архітектури збережені; зміна вкладається в один робочий день й орієнтовно до 500 LOC.
 - [ ] `npm run verify` виконано; його результат записано фактично. Окремих lint/vet-команд у репозиторії немає.
+
+### Implementation evidence
+
+RED: відсутній renderer (GOOD red). GATE: npm run verify — 13/13 pass; повні поля екрановані й переносяться; integration NON-red, lint/vet не налаштовані.

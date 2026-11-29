@@ -78,7 +78,7 @@
         "test/session-index-view.test.js"
       ],
       "file": "docs/features/session-index/tasks/render-session-rows.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T5",

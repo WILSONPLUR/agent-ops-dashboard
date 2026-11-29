@@ -436,6 +436,20 @@ td.when { white-space: nowrap; }
 .title { font-weight: 500; }
 .untitled { color: var(--muted); font-style: italic; }
 
+/* Session metadata stays complete and selectable at every viewport width. */
+.session-index table { table-layout: fixed; }
+.session-index td { overflow-wrap: anywhere; }
+.session-index td.id, .session-index .project-path {
+  max-width: none;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  font-family: var(--font-data);
+}
+.session-index .project { display: block; overflow-wrap: anywhere; font-family: var(--font-data); }
+.session-index td.num { white-space: normal; }
+.foot code { overflow-wrap: anywhere; }
+
 
 .mark { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--mark-0); }
 .mark-1 { background: var(--mark-1); }
