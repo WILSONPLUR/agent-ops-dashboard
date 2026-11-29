@@ -12,13 +12,13 @@ Step: `SELECT` · `RED` · `GREEN` · `REFACTOR` · `GATE` · `REVIEW` · `COMMI
 | T5 | [Додати GET-форму кількості й пояснення станів джерела](./render-controls-and-source-states.md) | ui | maintainer | 4h | T2, T4 | done | COMMIT |
 | T6 | [Підключити індекс до головного HTTP-маршруту](./wire-session-index-route.md) | wiring | maintainer | 4h | T2, T3, T5 | done | COMMIT |
 | T7 | [Перевірити точність метаданих і межі приватності незалежно](./verify-metadata-privacy-and-accuracy.md) | tests | maintainer | 4h | T6 | done | COMMIT |
-| T8 | [Виміряти затримку й перевірити індекс у браузері](./validate-latency-and-accessibility.md) | tests | maintainer | 4h | T6 | blocked | GATE — pending developer KPI |
+| T8 | [Виміряти затримку й перевірити індекс у браузері](./validate-latency-and-accessibility.md) | tests | maintainer | 4h | T6 | done | COMMIT |
 
 **Total:** 8 задач, 32 години, близько 4 людино-днів. Size S; route standard.
 
 ## Implementation evidence
 
-T1–T7 завершені; їхні ворота `npm run verify` проходили відповідно 5/5, 8/8, 11/11, 13/13, 16/16, 17/17 і 18/18 тестів. Технічні ворота T8 також 18/18, p95 13.348334 ms; браузерна матриця й no-JS пройшли. T8 лишається blocked до фактичних результатів розробника за KPI §7. Повний звіт: [validation.md](../validation.md).
+T1–T8 завершені; ворота T1–T7 `npm run verify` проходили відповідно 5/5, 8/8, 11/11, 13/13, 16/16, 17/17 і 18/18 тестів. Технічні ворота T8 також 18/18, p95 13.348334 ms; браузерна матриця й no-JS пройшли. 2026-11-29 отримано фактичні результати розробника: 3/3 правильні ID, явне підтвердження ≤30 секунд кожна спроба та 4/4 відповідності станів джерела. T8 закрито; обмеження повторного перегляду й self-reported часу записані. Повний звіт: [validation.md](../validation.md).
 
 | Task | Implementation commit | Result |
 |---|---|---|
