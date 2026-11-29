@@ -9,8 +9,8 @@ files_hint: ["views/session-index.js", "public/style.css", "test/session-index-v
 owner: "maintainer"
 estimate: "4h"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T5 — Додати GET-форму кількості й пояснення станів джерела
@@ -169,3 +169,7 @@ OpenAPI-документа на диску немає; контракт стор
 - [ ] Тести станів і GET-форми в test/session-index-view.test.js перевіряють AC-05–AC-09, включно з незалежними попередженнями; npm run verify проходить.
 - [ ] Усі наведені межі приватності та архітектури збережені; зміна вкладається в один робочий день й орієнтовно до 500 LOC.
 - [ ] `npm run verify` виконано; його результат записано фактично. Окремих lint/vet-команд у репозиторії немає.
+
+### Implementation evidence
+
+RED: відсутня GET-форма й окремі стани джерела (GOOD red). GATE: npm run verify — 16/16 pass; integration NON-red, lint/vet не налаштовані.

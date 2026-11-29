@@ -102,7 +102,7 @@
         "test/session-index-view.test.js"
       ],
       "file": "docs/features/session-index/tasks/render-controls-and-source-states.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T6",

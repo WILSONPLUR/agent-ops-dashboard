@@ -448,6 +448,8 @@ td.when { white-space: nowrap; }
 }
 .session-index .project { display: block; overflow-wrap: anywhere; font-family: var(--font-data); }
 .session-index td.num { white-space: normal; }
+.session-index .search input { min-width: 0; width: 6rem; }
+.session-index .note { overflow-wrap: anywhere; }
 .foot code { overflow-wrap: anywhere; }
 
 

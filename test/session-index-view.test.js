@@ -22,6 +22,53 @@ test('AC-01/03: rows expose complete IDs, original/derived project paths, exact 
   for (const label of ['Session', 'Project', 'Bytes', 'Modified']) assert.ok(html.includes(`data-label="${label}"`));
 });
 
+test('AC-05/06: labelled native GET controls retain applied limit and explain invalid syntax', async () => {
+  const { renderSessionIndex } = await import('../views/session-index.js');
+  const html = renderSessionIndex(page([], {}, ['7']));
+  assert.match(html, /<form[^>]*method="get"[^>]*action="\/"/);
+  assert.match(html, /<label[^>]*for="session-limit"[^>]*>Rows/);
+  assert.match(html, /<input[^>]*id="session-limit"[^>]*name="limit"[^>]*value="7"/);
+  assert.match(html, /<button[^>]*type="submit"[^>]*>Apply/);
+  assert.doesNotMatch(html, /class="note"|<script|onchange=/);
+  const invalid = renderSessionIndex(page([], {}, ['01']));
+  assert.match(invalid, /class="note"/);
+  assert.match(invalid, /one number from 1 to 1000/);
+  assert.match(invalid, /digits only, without leading zeros, a sign or spaces/);
+  assert.match(invalid, /Using the default of 50/);
+  assert.match(invalid, /name="limit"[^>]*value="50"/);
+});
+
+test('AC-07/09: missing, empty and unreadable sources have distinct honest states', async () => {
+  const { renderSessionIndex } = await import('../views/session-index.js');
+  const missing = renderSessionIndex(page([], { rootState: 'missing' }));
+  const empty = renderSessionIndex(page());
+  const denied = renderSessionIndex(page([], { rootState: 'unavailable' }));
+  assert.match(missing, /class="empty">Projects directory not found/);
+  assert.match(empty, /class="empty">No sessions found/);
+  assert.match(denied, /class="note">Unable to read the projects directory/);
+  assert.doesNotMatch(denied, /No sessions found|Projects directory not found/);
+  for (const html of [missing, empty, denied]) {
+    assert.match(html, /Showing 0 of 0 available sessions/);
+    assert.doesNotMatch(html, /<tbody>|<tr>/);
+  }
+  assert.doesNotMatch(missing + empty, /class="note"/);
+});
+
+test('AC-08: skip warnings coexist with empty results and invalid-limit warnings', async () => {
+  const { renderSessionIndex } = await import('../views/session-index.js');
+  const html = renderSessionIndex(page([], { skippedProjects: 2, skippedFiles: 3 }, ['bad']));
+  assert.match(html, /Skipped projects: 2; skipped files: 3/);
+  assert.match(html, /No sessions found/);
+  assert.match(html, /Using the default of 50/);
+  assert.equal((html.match(/class="note"/g) || []).length, 2);
+  const sessions = Array.from({ length: 4 }, (_, i) => ({
+    projectName: 'p', sessionId: String(i), sizeBytes: 1, mtimeMs: i,
+  }));
+  const limited = renderSessionIndex(page(sessions, {}, ['1']));
+  assert.match(limited, /Showing 1 of 4 available sessions/);
+  assert.doesNotMatch(limited, /class="note"/);
+});
+
 test('AC-01/12: full long values remain text, including markup and attribute injection', async () => {
   const { renderSessionIndex } = await import('../views/session-index.js');
   const projectName = '-work-' + 'long'.repeat(50) + '<img onerror="evil()">&';
