@@ -9,8 +9,8 @@ files_hint: ["lib/claude/sessions.js", "test/claude-sessions.test.js"]
 owner: "maintainer"
 estimate: "4h"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T2 — Відобразити відмови та зміни джерела у звіті сканування
@@ -139,3 +139,7 @@ Internal — no API surface.
 - [ ] Тести відмов і повторного обходу в test/claude-sessions.test.js перевіряють AC-07–AC-10 та точні лічильники; npm run verify проходить.
 - [ ] Усі наведені межі приватності та архітектури збережені; зміна вкладається в один робочий день й орієнтовно до 500 LOC.
 - [ ] `npm run verify` виконано; його результат записано фактично. Окремих lint/vet-команд у репозиторії немає.
+
+### Implementation evidence
+
+RED: ENOENT і зниклий файл переривали обхід (GOOD red). GATE: npm run verify — 8/8 pass; integration NON-red, lint/vet не налаштовані.

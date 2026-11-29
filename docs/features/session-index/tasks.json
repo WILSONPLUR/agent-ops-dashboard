@@ -37,7 +37,7 @@
         "test/claude-sessions.test.js"
       ],
       "file": "docs/features/session-index/tasks/isolate-scan-failures.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T3",

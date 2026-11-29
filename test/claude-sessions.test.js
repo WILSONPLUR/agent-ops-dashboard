@@ -62,3 +62,67 @@ test('AC-02: project and journal symlinks are ignored without affecting counters
   assert.equal(report.sessions.length, 2);
   assert.equal(report.skippedProjects + report.skippedFiles, 0);
 });
+
+test('AC-07/09: missing, empty and unreadable roots have distinct reports', async (t) => {
+  const { scanSessions } = await import('../lib/claude/sessions.js');
+  const { root } = tree(t);
+  assert.equal(scanSessions(join(root, 'missing')).rootState, 'missing');
+  const empty = join(root, 'empty');
+  fs.mkdirSync(empty);
+  assert.deepEqual(scanSessions(empty), {
+    sessions: [], rootState: 'available', skippedProjects: 0, skippedFiles: 0,
+  });
+  const denied = { ...fs, readdirSync() { throw new Error('private OS error'); } };
+  assert.deepEqual(scanSessions(root, denied), {
+    sessions: [], rootState: 'unavailable', skippedProjects: 0, skippedFiles: 0,
+  });
+});
+
+test('AC-08/09/10: isolate failures and count each inaccessible candidate exactly once', async (t) => {
+  const { scanSessions } = await import('../lib/claude/sessions.js');
+  const { root, project } = tree(t);
+  fs.mkdirSync(join(root, 'private-project'));
+  fs.mkdirSync(join(root, 'vanished-project'));
+  fs.writeFileSync(join(project, 'vanished.jsonl'), 'gone');
+  const operations = {
+    ...fs,
+    readdirSync(path, options) {
+      if (path === join(root, 'private-project')) throw new Error('secret denied');
+      return fs.readdirSync(path, options);
+    },
+    lstatSync(path) {
+      if (path.endsWith('vanished.jsonl') || path.endsWith('vanished-project')) {
+        throw new Error('secret disappeared');
+      }
+      return fs.lstatSync(path);
+    },
+  };
+  const report = scanSessions(root, operations);
+  assert.equal(report.rootState, 'available');
+  assert.equal(report.skippedProjects, 2);
+  assert.equal(report.skippedFiles, 1);
+  assert.deepEqual(report.sessions.map(s => s.sessionId).sort(), ['broken', 'empty']);
+  assert.doesNotMatch(JSON.stringify(report), /secret|private-project|vanished/);
+  const allDenied = { ...fs, readdirSync(path, options) {
+    if (path !== root) throw new Error('denied');
+    return fs.readdirSync(path, options);
+  } };
+  assert.equal(scanSessions(root, allDenied).skippedProjects, 3);
+  assert.equal(scanSessions(root, allDenied).sessions.length, 0);
+});
+
+test('AC-10: every scan reflects completed additions, edits and removals', async (t) => {
+  const { scanSessions } = await import('../lib/claude/sessions.js');
+  const { root, project } = tree(t);
+  assert.equal(scanSessions(root).sessions.length, 2);
+  const path = join(project, 'new.jsonl');
+  fs.writeFileSync(path, 'a');
+  assert.equal(scanSessions(root).sessions.length, 3);
+  fs.writeFileSync(path, 'longer');
+  fs.utimesSync(path, 1800000000, 1800000000);
+  const changed = scanSessions(root).sessions.find(s => s.sessionId === 'new');
+  assert.equal(changed.sizeBytes, 6);
+  assert.equal(changed.mtimeMs, 1800000000000);
+  fs.unlinkSync(path);
+  assert.equal(scanSessions(root).sessions.length, 2);
+});
