@@ -9,8 +9,8 @@ files_hint: ["lib/session-index.js", "test/session-index.test.js"]
 owner: "maintainer"
 estimate: "4h"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T3 — Підготувати похідні шляхи, порядок і ліміт індексу
@@ -140,3 +140,7 @@ Internal — no API surface.
 - [ ] Тести test/session-index.test.js перевіряють AC-03–AC-06, сортування до ліміту та повторювані рівні дати; npm run verify проходить.
 - [ ] Усі наведені межі приватності та архітектури збережені; зміна вкладається в один робочий день й орієнтовно до 500 LOC.
 - [ ] `npm run verify` виконано; його результат записано фактично. Окремих lint/vet-команд у репозиторії немає.
+
+### Implementation evidence
+
+RED: відсутній модуль чистих правил (GOOD red). GATE: npm run verify — 11/11 pass; integration NON-red, lint/vet не налаштовані.

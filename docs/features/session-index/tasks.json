@@ -56,7 +56,7 @@
         "test/session-index.test.js"
       ],
       "file": "docs/features/session-index/tasks/prepare-session-index.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T4",
