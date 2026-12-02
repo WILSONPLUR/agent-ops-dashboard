@@ -9,8 +9,8 @@ files_hint: ["views/session-index.js", "public/style.css", "test/session-index-v
 owner: "maintainer"
 estimate: "6h"
 context_budget: "L"   # justified: Один renderer поєднує форму, атомарний HTML-контракт і повні AC default/validation; стани відмов уже відокремлено в T9.
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T8 — Зібрати SCR-01 із формою й узгодженим HTML-блоком

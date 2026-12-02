@@ -1,5 +1,56 @@
 import { esc, empty } from './layout.js';
 
+function renderTime(ms) {
+  if (ms === null) return 'Not yet verified';
+  const iso = new Date(ms).toISOString();
+  return `<time datetime="${esc(iso)}">${esc(iso.replace('T', ' ').replace('Z', ' UTC'))}</time>`;
+}
+
+export function renderIndexResult(page) {
+  const fields = { selection: page.selection, 'invalid-source': page.invalidSource,
+    limit: page.limit, 'invalid-limit': page.invalidLimit, total: page.total, shown: page.shown,
+    'counts-complete': page.countsComplete, 'run-id': page.runId, revision: page.revision,
+    'generated-at-ms': page.generatedAtMs };
+  const attributes = Object.entries(fields).map(([key, value]) => `data-${key}="${esc(value)}"`).join(' ');
+  const notes = [];
+  if (page.invalidLimit) notes.push('Choose one number from 1 to 1000. Using the default of 50.');
+  if (page.invalidSource) notes.push('Unknown source. Choose all, claude or codex. Automatic updates are paused.');
+  const rows = page.sessions.map(row => `<tr>
+<td data-label="Source">${esc(row.sourceId === 'claude' ? 'Claude Code' : 'Codex')}</td>
+<td class="id" data-label="Session ID">${esc(row.sessionId)}</td>
+<td class="project-path" data-label="Project">${esc(row.projectPathKind === 'derived' ? 'Derived path' : 'Working directory')}: ${esc(row.projectPath)}</td>
+<td class="num" data-label="Bytes">${esc(row.sizeBytes)}</td>
+<td data-label="Modified">${renderTime(row.mtimeMs)}</td>
+<td data-label="Verified">${renderTime(row.verifiedAtMs)}</td>
+<td data-label="Status">${row.stale ? 'Stale' : 'Verified'}${row.recentlyModified ? '; Recently modified' : ''}</td>
+</tr>`).join('\n');
+  const table = `<div class="table-wrap"><table aria-label="Sessions"><thead><tr>${
+    ['Source', 'Session ID', 'Project', 'Bytes', 'Modified', 'Verified', 'Status']
+      .map(label => `<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  const refresh = `/?source=${encodeURIComponent(page.selection)}&amp;limit=${page.limit}`;
+  return `<section id="session-index-result" class="session-index" ${attributes}>
+<h2>Session index</h2>
+${notes.map(note => `<p class="note">${esc(note)}</p>`).join('')}
+<p class="sub">Found: ${esc(page.total ?? 'unavailable')}; shown: ${esc(page.shown ?? 'unavailable')}. Completeness: ${page.countsComplete ? 'confirmed' : 'not confirmed'}.</p>
+${page.invalidSource ? '' : `<a href="${refresh}">Refresh</a>`}
+${page.invalidSource ? '' : rows ? table : page.countsComplete ? empty('No sessions found.') : ''}
+<p class="dim">Codex project, bytes and modified time come from the newest verified file of each conversation.</p>
+<p class="dim">Recently modified means a journal changed 0–60 seconds ago; it does not indicate the agent’s work state or confirm that stale data is current.</p>
+<p class="dim">Result generated: ${renderTime(page.generatedAtMs)}</p>
+</section>`;
+}
+
+export function renderIndexPage(page) {
+  const options = [['all', 'All sources'], ['claude', 'Claude Code'], ['codex', 'Codex']]
+    .map(([value, label]) => `<option value="${value}"${page.selection === value ? ' selected' : ''}>${label}</option>`).join('');
+  return `<div class="session-index"><h1>Session index</h1>
+<form class="toolbar search" method="get" action="/">
+<label for="session-source">Source</label><select id="session-source" name="source">${page.invalidSource ? '<option value="" selected disabled>Choose a source</option>' : ''}${options}</select>
+<label for="session-limit">Rows</label><input id="session-limit" name="limit" value="${esc(page.limit)}" type="text" inputmode="numeric" aria-describedby="limit-help">
+<button type="submit">Show</button><span id="limit-help" class="dim">1–1000, digits only</span>
+</form>${renderIndexResult(page)}</div>`;
+}
+
 function renderRow(session) {
   const utc = new Date(session.mtimeMs).toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
   return `<tr>

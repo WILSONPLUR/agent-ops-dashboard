@@ -96,3 +96,28 @@ test('AC-08/10: skip warnings accompany preserved, sorted and limited rows', asy
     assert.equal((html.match(/class="note"/g) || []).length, 1);
   }
 });
+test('codex-source SCR-01: shared fragment and native form expose escaped index data', async () => {
+  const { renderIndexResult, renderIndexPage } = await import('../views/session-index.js');
+  const page = { selection: 'all', invalidSource: false, limit: 50, invalidLimit: false,
+    total: 1, shown: 1, countsComplete: true, runId: 'run', revision: 1, generatedAtMs: 100000,
+    sources: [], sessions: [{ sourceId: 'codex', sessionId: '<hostile>',
+      projectPath: '<img src=x onerror=alert(1)>', projectPathKind: 'cwd', sizeBytes: 123,
+      mtimeMs: 90000, verifiedAtMs: 100000, stale: false, recentlyModified: true }] };
+  const fragment = renderIndexResult(page);
+  assert.match(fragment, /^<section id="session-index-result"/);
+  assert.match(fragment, /data-run-id="run"/);
+  assert.match(fragment, /data-shown="1"/);
+  assert.match(fragment, /&lt;hostile&gt;/);
+  assert.match(fragment, /Working directory/);
+  assert.match(fragment, /Recently modified/);
+  assert.doesNotMatch(fragment, /<form|<script|<img/);
+  assert.equal((fragment.match(/<th scope="col"/g) || []).length, 7);
+  const html = renderIndexPage(page);
+  assert.ok(html.indexOf('</form>') < html.indexOf('<section id="session-index-result"'));
+  assert.match(html, /name="source"/);
+  assert.match(html, /name="limit"/);
+  const invalid = renderIndexResult({ ...page, selection: null, invalidSource: true,
+    total: null, shown: null, sessions: [], countsComplete: false });
+  assert.match(invalid, /Unknown source/);
+  assert.doesNotMatch(invalid, /<table|No sessions found|Refresh/);
+});

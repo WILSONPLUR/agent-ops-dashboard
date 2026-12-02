@@ -183,7 +183,7 @@
         "test/session-index-view.test.js"
       ],
       "file": "docs/features/codex-source/tasks/index-html.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T9",

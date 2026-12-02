@@ -14,7 +14,7 @@
 | T5 | [Зареєструвати Codex і вибрати представника розмови](./codex-scan.md) | infra | maintainer | 6h | T3, T4 | done | COMMIT |
 | T6 | [Зберегти незалежні перевірені знімки джерел у RAM](./source-snapshots.md) | app | maintainer | 6h | T3 | done | COMMIT |
 | T7 | [Підготувати вибір, глобальний порядок і свіжість індексу](./index-projection.md) | domain | maintainer | 4h | T3 | done | COMMIT |
-| T8 | [Зібрати SCR-01 із формою й узгодженим HTML-блоком](./index-html.md) | ui | maintainer | 6h | T7 | todo | — |
+| T8 | [Зібрати SCR-01 із формою й узгодженим HTML-блоком](./index-html.md) | ui | maintainer | 6h | T7 | done | COMMIT |
 | T9 | [Показати незалежні стани джерел і застарілі рядки](./source-state-html.md) | ui | maintainer | 5h | T6, T8 | todo | — |
 | T10 | [Підключити обидва джерела до сторінки й HTML-фрагмента](./http-composition.md) | ports | maintainer | 6h | T5, T6, T7, T9 | todo | — |
 | T11 | [Перевірити належність і версію HTML-фрагмента](./fragment-guards.md) | ui | maintainer | 6h | T10 | todo | — |
