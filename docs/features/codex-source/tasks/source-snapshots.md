@@ -9,8 +9,8 @@ files_hint: ["lib/session-state.js", "test/session-state.test.js"]
 owner: "maintainer"
 estimate: "6h"
 context_budget: "L"   # justified: Таблиця переходів одного RAM-знімка, часові поля та повні AC-14/15 потрібні разом для перевірки replace/merge; 6 год роботи.
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T6 — Зберегти незалежні перевірені знімки джерел у RAM

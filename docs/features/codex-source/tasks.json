@@ -133,7 +133,7 @@
         "test/session-state.test.js"
       ],
       "file": "docs/features/codex-source/tasks/source-snapshots.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T7",
