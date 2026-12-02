@@ -9,8 +9,8 @@ files_hint: ["lib/sources.js", "lib/claude/index.js", "lib/claude/sessions.js", 
 owner: "maintainer"
 estimate: "5h"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T3 — Додати спільний звіт реєстру й адаптера Claude

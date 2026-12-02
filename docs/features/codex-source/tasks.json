@@ -63,7 +63,7 @@
         "test/claude-sessions.test.js"
       ],
       "file": "docs/features/codex-source/tasks/shared-scan-report.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T4",

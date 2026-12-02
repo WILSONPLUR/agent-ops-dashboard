@@ -5,6 +5,40 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { sessionMetadata } from './oracle.js';
 
+test('AC-13/14: shared Claude scan distinguishes missing, empty, unavailable and partial', async (t) => {
+  const { scanClaudeSessions } = await import('../lib/claude/index.js');
+  const root = fs.mkdtempSync(join(tmpdir(), 'shared-claude-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  assert.equal(scanClaudeSessions(join(root, 'absent')).rootState, 'missing');
+  fs.mkdirSync(join(root, 'projects'));
+  assert.deepEqual(scanClaudeSessions(root), {
+    sessions: [], rootState: 'available', complete: true, skippedFiles: 0, skippedDirectories: 0,
+  });
+  const project = join(root, 'projects', '-demo');
+  fs.mkdirSync(project);
+  fs.writeFileSync(join(project, 'one.jsonl'), 'private content must not be read');
+  const calls = [];
+  const operations = new Proxy(fs, { get(target, name) {
+    if (typeof target[name] !== 'function') return target[name];
+    return (...args) => {
+      calls.push(name);
+      if (name === 'readFileSync' || name === 'openSync') throw new Error('content read');
+      return target[name](...args);
+    };
+  } });
+  assert.equal(scanClaudeSessions(root, operations).sessions.length, 1);
+  assert.ok(!calls.includes('readFileSync') && !calls.includes('openSync'));
+  const denied = { ...fs, readdirSync(path, options) {
+    if (path === project) throw new Error('denied');
+    return fs.readdirSync(path, options);
+  } };
+  assert.deepEqual(scanClaudeSessions(root, denied), {
+    sessions: [], rootState: 'available', complete: false, skippedFiles: 0, skippedDirectories: 1,
+  });
+  const noRoot = { ...fs, readdirSync() { throw new Error('denied'); } };
+  assert.equal(scanClaudeSessions(root, noRoot).rootState, 'unavailable');
+});
+
 function tree(t) {
   const root = fs.mkdtempSync(join(tmpdir(), 'session-scan-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
