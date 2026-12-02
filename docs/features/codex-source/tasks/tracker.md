@@ -8,7 +8,7 @@
 | # | Task | Layer | Owner | Estimate | Blocked by | Status | Step |
 |---|---|---|---|---|---|---|---|
 | T1 | [Перевірити безпечний файловий доступ до реалізації](./security-preflight.md) | docs | maintainer | 4h | — | done | COMMIT |
-| T2 | [Ізолювати обидві синтетичні домашні теки](./synthetic-homes.md) | wiring | maintainer | 4h | T1 | todo | — |
+| T2 | [Ізолювати обидві синтетичні домашні теки](./synthetic-homes.md) | wiring | maintainer | 4h | T1 | done | COMMIT |
 | T3 | [Додати спільний звіт реєстру й адаптера Claude](./shared-scan-report.md) | infra | maintainer | 5h | T2 | todo | — |
 | T4 | [Прочитати лише дозволений початковий запис Codex](./bounded-session-meta.md) | infra | maintainer | 6h | T2 | todo | — |
 | T5 | [Зареєструвати Codex і вибрати представника розмови](./codex-scan.md) | infra | maintainer | 6h | T3, T4 | todo | — |

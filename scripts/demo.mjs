@@ -4,14 +4,16 @@ import { fileURLToPath } from 'node:url';
 
 export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const fixtureHome = join(repoRoot, 'fixtures', 'claude-home');
+export const codexFixtureHome = join(repoRoot, 'fixtures', 'codex-home');
 
 export function demoEnvironment(inherited = process.env) {
-  return { ...inherited, CLAUDE_HOME: fixtureHome, PORT: '4180' };
+  return { ...inherited, CLAUDE_HOME: fixtureHome, CODEX_HOME: codexFixtureHome, PORT: '4180' };
 }
 
 export async function startDemo() {
   const env = demoEnvironment();
   process.env.CLAUDE_HOME = env.CLAUDE_HOME;
+  process.env.CODEX_HOME = env.CODEX_HOME;
   process.env.PORT = env.PORT;
   // Set the environment before loading the adapter or application.
   const { app } = await import('../server.js');

@@ -9,8 +9,8 @@ files_hint: ["test/helpers.js", "scripts/demo.mjs", "scripts/pin-fixture-mtimes.
 owner: "maintainer"
 estimate: "4h"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T2 — Ізолювати обидві синтетичні домашні теки
