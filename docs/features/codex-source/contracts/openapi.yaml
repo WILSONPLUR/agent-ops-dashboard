@@ -1,0 +1,828 @@
+---
+openapi: 3.1.0
+info:
+  title: codex-source HTML interface
+  version: 0.1.0
+  description: |
+    Спільний локальний індекс сесій Claude Code та Codex для SCR-01.
+    Початкова сторінка і оновлення використовують один серверний renderer;
+    дані джерел залишаються на машині розробника, журнали не змінюються.
+    Це контракт HTML-обміну з браузером, без JSON API програмного доступу.
+    Нормативні правила HTML і застосування відповіді: x-html-contract.
+servers:
+- url: http://127.0.0.1:4180
+  description: Локальний сервер; порт може задаватися PORT, адреса лише 127.0.0.1.
+security: []
+x-target-surfaces:
+- backend-service
+- web-frontend
+x-adapter-contract:
+  signature: 'SourceAdapter.scanSessions(): SourceScanReport'
+  description: |
+    Спільний синхронний виклик без аргументів; адаптер сам використовує home().
+    Чинний scanSessions(root, operations) Claude може лишатися приватним до адаптера
+    сканером/тестовим seam, але реєстр надає уніфікований звіт data-model.md.
+    Очікувані файлові відмови стають станом/лічильниками; аварійний throw ізолює
+    координатор. listSources() зберігає лише {id, label}. Це внутрішня межа модулів,
+    без нового library-sdk, HTTP-ендпоінта або браузерного доступу до home/функцій.
+x-html-contract:
+  status: draft
+  sources:
+  - "../data-model.md"
+  - "../sad.md"
+  - "../spec.md"
+  decisions:
+  - "../adr/0002-render-index-updates-as-server-html-fragments.md"
+  - "../adr/0005-poll-visible-index-views-with-version-guards.md"
+  model: "#/components/schemas/IndexResult"
+  description: |
+    Обидва маршрути повертають text/html; повна сторінка містить нативну GET-форму
+    action="/" з полями source та limit поза замінюваним блоком. У відповіді рівно
+    один корінь <section id="session-index-result">. Фрагмент містить лише цей
+    корінь із його нащадками, без layout, форми, script чи inline-обробників.
+    Рядки, кількості, стани й час замінюються одним блоком, форма та фокус зберігаються.
+    x-view-model описує вхід renderer, а не JSON тіло відповіді.
+  attributes:
+    data-selection: IndexResult.selection; null кодується порожнім рядком
+    data-invalid-source: IndexResult.invalidSource
+    data-limit: IndexResult.limit
+    data-invalid-limit: IndexResult.invalidLimit
+    data-total: IndexResult.total; null кодується порожнім рядком
+    data-shown: IndexResult.shown; null кодується порожнім рядком
+    data-counts-complete: IndexResult.countsComplete
+    data-run-id: IndexResult.runId
+    data-revision: IndexResult.revision
+    data-generated-at-ms: IndexResult.generatedAtMs
+  encoding: |
+    Boolean-атрибути містять рівно "true" або "false". Числа — скінченні десяткові
+    значення JavaScript Number; цілі не мають дробової частини. revision — додатне
+    безпечне ціле. Рядки й атрибути проходять серверне екранування; порівнюються
+    декодовані DOM-значення. Порожній атрибут означає null лише там, де це дозволено.
+    Сесії та стани джерел відображаються всередині блока з усіма полями IndexRow
+    та SourceStatus у видимому тексті/позначках; часи в UTC, null означає, що
+    підтвердження ще немає. Ці вкладені елементи не є окремим JSON протоколом.
+  application: |
+    Один активний запит на вкладку. Перед запитом браузер фіксує BrowserView.generation,
+    selection та ефективний limit у замиканні; generation не надсилається серверу.
+    Приймається тільки HTTP 200 із text/html і одним коректним коренем, допустимими
+    атрибутами та selection/limit, що збігаються із зафіксованим і поточним переглядом.
+    Покоління також має залишатися чинним, навіть після повернення до тих самих значень.
+    У межах acceptedVersion.runId revision не може бути меншою за вже прийняту.
+    Новий runId починає нову послідовність; токени не порівнюються лексично.
+    Після переходу на новий runId відповіді попередніх запусків відкидаються.
+    Початковий блок задає acceptedVersion. Невідповідну перегляду/старішу відповідь
+    відкидають без зміни даних. Мережевий збій, непридатний HTML чи неуспішний статус
+    поточного запиту залишає попередній блок і його час, виставляє transportStale
+    та безпечне пояснення; збій нечинного покоління ігнорується.
+    transportStale — браузерний стан, його не підміняють серверним stale рядка.
+    Прийнятий результат знімає транспортну застарілість, але зберігає стан джерел.
+    Наступний цикл починається через 2 секунди після завершення попереднього тільки
+    у видимій вкладці з допустимим джерелом. Приховування прибирає таймер; після
+    повернення перевірка починається одразу після завершення/скасування активного запиту.
+  invariants: |
+    Кожний запит із допустимим джерелом перевіряє обидва джерела послідовно й незалежно
+    до фільтра та ліміту. Знімки лише в RAM; повна перевірка замінює набір, часткова
+    оновлює підтверджені рядки та зберігає решту як stale зі старим verifiedAtMs.
+    missing/unavailable зберігає попередні рядки; перша невдала перевірка їх не вигадує.
+    Лише повний успіх підтверджує порожнечу/видалення. Зміна home скидає його знімок.
+    Кількості включають застарілі рядки, неповнота позначається через countsComplete.
+    Невідомий source не запускає сканування: selection=null, invalidSource=true,
+    sessions=[], total=shown=null, countsComplete=false; попередні стани джерел
+    і часи не змінюються. Без знімка rootState/attemptedAtMs/lastCompleteAtMs=null.
+    Сортування до slice: mtimeMs DESC, sourceId ASC, sessionId ASC (JavaScript < / >).
+    Codex дає один рядок на канонічний sessionId; представник і межі читання — spec §6.1.
+    Усі значення джерел інертні: cwd не обходиться, не виконується й не стає посиланням.
+    Сирі помилки, початкові записи, розмови, інструкції й результати інструментів не виводяться.
+    CSP і loopback зберігаються; зовнішніх запитів та записів у джерела немає.
+paths:
+  "/":
+    get:
+      operationId: getSessionIndex
+      summary: Відкрити або вручну оновити спільний індекс
+      description: |
+        Початкова сторінка SCR-01 з нативною формою, придатна без JavaScript.
+        Помилковий limit дає 200, пояснення і ефективне значення 50.
+        Невідомий source дає 400 з HTML-поясненням та допустимими варіантами.
+      security: []
+      x-user-stories:
+      - US-01
+      - US-02
+      - US-03
+      - US-04
+      - US-05
+      x-acceptance-criteria:
+      - AC-01
+      - AC-02
+      - AC-03
+      - AC-04
+      - AC-05
+      - AC-06
+      - AC-07
+      - AC-08
+      - AC-09
+      - AC-10
+      - AC-11
+      - AC-12
+      - AC-13
+      - AC-14
+      - AC-15
+      - AC-16
+      - AC-17
+      x-request-example: GET /?source=codex&limit=50
+      x-error-request-example: GET /?source=unknown&limit=50
+      x-fallback-request-example: GET /?source=codex&limit=1.5
+      x-view-model:
+        "$ref": "#/components/schemas/IndexResult"
+      parameters:
+      - "$ref": "#/components/parameters/Source"
+      - "$ref": "#/components/parameters/Limit"
+      responses:
+        '200':
+          "$ref": "#/components/responses/IndexPage"
+        '400':
+          "$ref": "#/components/responses/InvalidSourcePage"
+  "/fragments/session-index":
+    get:
+      operationId: refreshSessionIndex
+      summary: Отримати узгоджений блок поточного індексу
+      description: |
+        HTML-фрагмент того самого походження для SCR-01; без форми й layout.
+        Відмова джерела — стан у 200, щоб не відкинути здорове джерело.
+        Невідомий source — 400; автоматичний клієнт такого запиту не починає.
+      security: []
+      x-user-stories:
+      - US-01
+      - US-02
+      - US-03
+      - US-04
+      - US-05
+      x-acceptance-criteria:
+      - AC-01
+      - AC-02
+      - AC-03
+      - AC-04
+      - AC-05
+      - AC-06
+      - AC-07
+      - AC-08
+      - AC-09
+      - AC-10
+      - AC-11
+      - AC-12
+      - AC-13
+      - AC-14
+      - AC-15
+      - AC-16
+      - AC-17
+      x-request-example: GET /fragments/session-index?source=codex&limit=50
+      x-error-request-example: GET /fragments/session-index?source=unknown&limit=50
+      x-view-model:
+        "$ref": "#/components/schemas/IndexResult"
+      parameters:
+      - "$ref": "#/components/parameters/Source"
+      - "$ref": "#/components/parameters/Limit"
+      responses:
+        '200':
+          "$ref": "#/components/responses/IndexFragment"
+        '400':
+          "$ref": "#/components/responses/InvalidSourceFragment"
+components:
+  parameters:
+    Source:
+      name: source
+      in: query
+      required: false
+      description: |
+        Один source: all, claude або codex; відсутність означає all.
+        Порожнє, невідоме або повторене значення — невідомий вибір (400).
+        Не підставляти all; не відображати сире введення у поясненні.
+      schema:
+        type: string
+        x-valid-values:
+        - all
+        - claude
+        - codex
+        default: all
+      example: codex
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: |
+        Один канонічний десятковий запис цілого 1–1000 (чинний parseLimit).
+        Відсутність дає 50 без помилки. Порожнє, повторене, дробове, нечислове,
+        неканонічне або поза межами дає 50 й invalidLimit=true з поясненням (200).
+        Ефективне значення зберігається у формі та наступних запитах.
+        Це загальне обрізання найновішого набору, без сторінок чи курсорів.
+      schema:
+        type: string
+        default: '50'
+        x-effective-schema:
+          "$ref": "#/components/schemas/Limit"
+      example: '50'
+  headers:
+    NoStore:
+      description: Кожна відповідь є новим результатом; не кешувати HTML індексу.
+      schema:
+        type: string
+        const: no-store
+  responses:
+    IndexPage:
+      description: Повна сторінка з актуальним, частковим, порожнім або недоступним
+        станом джерел. Помилковий limit також дає 200.
+      headers:
+        Cache-Control:
+          "$ref": "#/components/headers/NoStore"
+      content:
+        text/html:
+          schema:
+            "$ref": "#/components/schemas/HtmlPage"
+          examples:
+            IndexPage:
+              "$ref": "#/components/examples/IndexPage"
+            InvalidLimitPage:
+              "$ref": "#/components/examples/InvalidLimitPage"
+    IndexFragment:
+      description: Узгоджений блок із належністю, версією та часом; помилки окремих
+        джерел залишаються діагностикою в 200.
+      headers:
+        Cache-Control:
+          "$ref": "#/components/headers/NoStore"
+      content:
+        text/html:
+          schema:
+            "$ref": "#/components/schemas/HtmlFragment"
+          examples:
+            IndexFragment:
+              "$ref": "#/components/examples/IndexFragment"
+            PartialFragment:
+              "$ref": "#/components/examples/PartialFragment"
+    InvalidSourcePage:
+      description: 'Невідоме, порожнє або повторене джерело: повна сторінка з формою
+        виправлення, без рядків, кількостей і запуску polling.'
+      headers:
+        Cache-Control:
+          "$ref": "#/components/headers/NoStore"
+      content:
+        text/html:
+          schema:
+            "$ref": "#/components/schemas/HtmlPage"
+          examples:
+            InvalidSourcePage:
+              "$ref": "#/components/examples/InvalidSourcePage"
+    InvalidSourceFragment:
+      description: 'Невідоме, порожнє або повторене джерело: блок пояснення без рядків
+        і доступних кількостей.'
+      headers:
+        Cache-Control:
+          "$ref": "#/components/headers/NoStore"
+      content:
+        text/html:
+          schema:
+            "$ref": "#/components/schemas/HtmlFragment"
+          examples:
+            InvalidSourceFragment:
+              "$ref": "#/components/examples/InvalidSourceFragment"
+  examples:
+    IndexPage:
+      summary: IndexPage
+      value: |
+        <!doctype html>
+        <html lang="uk"><head><meta charset="utf-8"><title>agent-ops</title></head><body>
+        <form method="get" action="/"><label>Джерело <select name="source"><option value="all">Усі</option><option value="claude">Claude Code</option><option value="codex" selected>Codex</option></select></label><label>Ліміт <input name="limit" value="50"></label><button>Показати</button></form>
+        <section id="session-index-result" data-selection="codex" data-invalid-source="false" data-limit="50" data-invalid-limit="false" data-total="1" data-shown="1" data-counts-complete="true" data-run-id="test-run-a" data-revision="1" data-generated-at-ms="1796169600000">
+          <h2>Індекс сесій</h2>
+          <p>Знайдено: 1; показано: 1. Повнота: підтверджена.</p>
+          <dl aria-label="Сесія">
+            <dt>sourceId</dt><dd>codex</dd>
+            <dt>sessionId</dt><dd>11111111-1111-4111-8111-111111111111</dd>
+            <dt>projectPath</dt><dd>/workspace/test-project</dd>
+            <dt>projectPathKind</dt><dd>cwd</dd>
+            <dt>sizeBytes</dt><dd>2048</dd>
+            <dt>mtimeMs</dt><dd>1796169570000 (2026-12-01T23:59:30.000Z UTC)</dd>
+            <dt>verifiedAtMs</dt><dd>1796169600000 (2026-12-02T00:00:00.000Z UTC)</dd>
+            <dt>stale</dt><dd>false</dd>
+            <dt>recentlyModified</dt><dd>true</dd>
+            <dt>mtime UTC</dt><dd><time datetime="2026-12-01T23:59:30.000Z">2026-12-01 23:59:30 UTC</time></dd>
+          </dl>
+          <dl aria-label="Стан джерела">
+            <dt>sourceId</dt><dd>claude</dd>
+            <dt>label</dt><dd>Claude Code</dd>
+            <dt>rootState</dt><dd>available</dd>
+            <dt>complete</dt><dd>true</dd>
+            <dt>skippedFiles</dt><dd>0</dd>
+            <dt>skippedDirectories</dt><dd>0</dd>
+            <dt>attemptedAtMs</dt><dd>1796169599900 (2026-12-01T23:59:59.900Z UTC)</dd>
+            <dt>lastCompleteAtMs</dt><dd>1796169600000 (2026-12-02T00:00:00.000Z UTC)</dd>
+            <dt>knownCount</dt><dd>0</dd>
+            <dt>staleCount</dt><dd>0</dd>
+          </dl>
+          <dl aria-label="Стан джерела">
+            <dt>sourceId</dt><dd>codex</dd>
+            <dt>label</dt><dd>Codex</dd>
+            <dt>rootState</dt><dd>available</dd>
+            <dt>complete</dt><dd>true</dd>
+            <dt>skippedFiles</dt><dd>0</dd>
+            <dt>skippedDirectories</dt><dd>0</dd>
+            <dt>attemptedAtMs</dt><dd>1796169599900 (2026-12-01T23:59:59.900Z UTC)</dd>
+            <dt>lastCompleteAtMs</dt><dd>1796169600000 (2026-12-02T00:00:00.000Z UTC)</dd>
+            <dt>knownCount</dt><dd>1</dd>
+            <dt>staleCount</dt><dd>0</dd>
+          </dl>
+          <p>Часи перевірок — Unix мілісекунди; час результату: 2026-12-02 00:00:00 UTC.</p>
+          <p>Недавно змінена: давність 0–60 секунд включно; це зміна журналу, а не стан роботи агента чи підтвердження актуальності застарілого рядка.</p>
+          <p>Claude: похідний шлях. Codex: проєкт, байти й час найновішого перевіреного файла розмови.</p>
+        </section>
+        </body></html>
+    InvalidLimitPage:
+      summary: InvalidLimitPage
+      value: |
+        <!doctype html>
+        <html lang="uk"><head><meta charset="utf-8"><title>agent-ops</title></head><body>
+        <form method="get" action="/"><label>Джерело <select name="source"><option value="all">Усі</option><option value="claude">Claude Code</option><option value="codex" selected>Codex</option></select></label><label>Ліміт <input name="limit" value="50"></label><button>Показати</button></form>
+        <section id="session-index-result" data-selection="codex" data-invalid-source="false" data-limit="50" data-invalid-limit="true" data-total="1" data-shown="1" data-counts-complete="true" data-run-id="test-run-a" data-revision="1" data-generated-at-ms="1796169600000">
+          <h2>Індекс сесій</h2>
+          <p>Ліміт має бути цілим від 1 до 1000; застосовано 50.</p>
+          <p>Знайдено: 1; показано: 1. Повнота: підтверджена.</p>
+          <dl aria-label="Сесія">
+            <dt>sourceId</dt><dd>codex</dd>
+            <dt>sessionId</dt><dd>11111111-1111-4111-8111-111111111111</dd>
+            <dt>projectPath</dt><dd>/workspace/test-project</dd>
+            <dt>projectPathKind</dt><dd>cwd</dd>
+            <dt>sizeBytes</dt><dd>2048</dd>
+            <dt>mtimeMs</dt><dd>1796169570000 (2026-12-01T23:59:30.000Z UTC)</dd>
+            <dt>verifiedAtMs</dt><dd>1796169600000 (2026-12-02T00:00:00.000Z UTC)</dd>
+            <dt>stale</dt><dd>false</dd>
+            <dt>recentlyModified</dt><dd>true</dd>
+            <dt>mtime UTC</dt><dd><time datetime="2026-12-01T23:59:30.000Z">2026-12-01 23:59:30 UTC</time></dd>
+          </dl>
+          <dl aria-label="Стан джерела">
+            <dt>sourceId</dt><dd>claude</dd>
+            <dt>label</dt><dd>Claude Code</dd>
+            <dt>rootState</dt><dd>available</dd>
+            <dt>complete</dt><dd>true</dd>
+            <dt>skippedFiles</dt><dd>0</dd>
+            <dt>skippedDirectories</dt><dd>0</dd>
+            <dt>attemptedAtMs</dt><dd>1796169599900 (2026-12-01T23:59:59.900Z UTC)</dd>
+            <dt>lastCompleteAtMs</dt><dd>1796169600000 (2026-12-02T00:00:00.000Z UTC)</dd>
+            <dt>knownCount</dt><dd>0</dd>
+            <dt>staleCount</dt><dd>0</dd>
+          </dl>
+          <dl aria-label="Стан джерела">
+            <dt>sourceId</dt><dd>codex</dd>
+            <dt>label</dt><dd>Codex</dd>
+            <dt>rootState</dt><dd>available</dd>
+            <dt>complete</dt><dd>true</dd>
+            <dt>skippedFiles</dt><dd>0</dd>
+            <dt>skippedDirectories</dt><dd>0</dd>
+            <dt>attemptedAtMs</dt><dd>1796169599900 (2026-12-01T23:59:59.900Z UTC)</dd>
+            <dt>lastCompleteAtMs</dt><dd>1796169600000 (2026-12-02T00:00:00.000Z UTC)</dd>
+            <dt>knownCount</dt><dd>1</dd>
+            <dt>staleCount</dt><dd>0</dd>
+          </dl>
+          <p>Часи перевірок — Unix мілісекунди; час результату: 2026-12-02 00:00:00 UTC.</p>
+          <p>Недавно змінена: давність 0–60 секунд включно; це зміна журналу, а не стан роботи агента чи підтвердження актуальності застарілого рядка.</p>
+          <p>Claude: похідний шлях. Codex: проєкт, байти й час найновішого перевіреного файла розмови.</p>
+        </section>
+        </body></html>
+    IndexFragment:
+      summary: IndexFragment
+      value: |
+        <section id="session-index-result" data-selection="codex" data-invalid-source="false" data-limit="50" data-invalid-limit="false" data-total="1" data-shown="1" data-counts-complete="true" data-run-id="test-run-a" data-revision="1" data-generated-at-ms="1796169600000">
+          <h2>Індекс сесій</h2>
+          <p>Знайдено: 1; показано: 1. Повнота: підтверджена.</p>
+          <dl aria-label="Сесія">
+            <dt>sourceId</dt><dd>codex</dd>
+            <dt>sessionId</dt><dd>11111111-1111-4111-8111-111111111111</dd>
+            <dt>projectPath</dt><dd>/workspace/test-project</dd>
+            <dt>projectPathKind</dt><dd>cwd</dd>
+            <dt>sizeBytes</dt><dd>2048</dd>
+            <dt>mtimeMs</dt><dd>1796169570000 (2026-12-01T23:59:30.000Z UTC)</dd>
+            <dt>verifiedAtMs</dt><dd>1796169600000 (2026-12-02T00:00:00.000Z UTC)</dd>
+            <dt>stale</dt><dd>false</dd>
+            <dt>recentlyModified</dt><dd>true</dd>
+            <dt>mtime UTC</dt><dd><time datetime="2026-12-01T23:59:30.000Z">2026-12-01 23:59:30 UTC</time></dd>
+          </dl>
+          <dl aria-label="Стан джерела">
+            <dt>sourceId</dt><dd>claude</dd>
+            <dt>label</dt><dd>Claude Code</dd>
+            <dt>rootState</dt><dd>available</dd>
+            <dt>complete</dt><dd>true</dd>
+            <dt>skippedFiles</dt><dd>0</dd>
+            <dt>skippedDirectories</dt><dd>0</dd>
+            <dt>attemptedAtMs</dt><dd>1796169599900 (2026-12-01T23:59:59.900Z UTC)</dd>
+            <dt>lastCompleteAtMs</dt><dd>1796169600000 (2026-12-02T00:00:00.000Z UTC)</dd>
+            <dt>knownCount</dt><dd>0</dd>
+            <dt>staleCount</dt><dd>0</dd>
+          </dl>
+          <dl aria-label="Стан джерела">
+            <dt>sourceId</dt><dd>codex</dd>
+            <dt>label</dt><dd>Codex</dd>
+            <dt>rootState</dt><dd>available</dd>
+            <dt>complete</dt><dd>true</dd>
+            <dt>skippedFiles</dt><dd>0</dd>
+            <dt>skippedDirectories</dt><dd>0</dd>
+            <dt>attemptedAtMs</dt><dd>1796169599900 (2026-12-01T23:59:59.900Z UTC)</dd>
+            <dt>lastCompleteAtMs</dt><dd>1796169600000 (2026-12-02T00:00:00.000Z UTC)</dd>
+            <dt>knownCount</dt><dd>1</dd>
+            <dt>staleCount</dt><dd>0</dd>
+          </dl>
+          <p>Часи перевірок — Unix мілісекунди; час результату: 2026-12-02 00:00:00 UTC.</p>
+          <p>Недавно змінена: давність 0–60 секунд включно; це зміна журналу, а не стан роботи агента чи підтвердження актуальності застарілого рядка.</p>
+          <p>Claude: похідний шлях. Codex: проєкт, байти й час найновішого перевіреного файла розмови.</p>
+        </section>
+    PartialFragment:
+      summary: PartialFragment
+      value: |
+        <section id="session-index-result" data-selection="codex" data-invalid-source="false" data-limit="50" data-invalid-limit="false" data-total="1" data-shown="1" data-counts-complete="false" data-run-id="test-run-a" data-revision="2" data-generated-at-ms="1796169600000">
+          <h2>Індекс сесій</h2>
+          <p>Codex: частковий результат, 3 пропущені файли, 1 недоступна тека; кількість файлів у ній невідома. Рядок застарілий; останнє підтвердження 2026-12-01 23:58:00 UTC.</p>
+          <p>Знайдено: 1; показано: 1. Повнота: не підтверджена.</p>
+          <dl aria-label="Сесія">
+            <dt>sourceId</dt><dd>codex</dd>
+            <dt>sessionId</dt><dd>11111111-1111-4111-8111-111111111111</dd>
+            <dt>projectPath</dt><dd>/workspace/test-project</dd>
+            <dt>projectPathKind</dt><dd>cwd</dd>
+            <dt>sizeBytes</dt><dd>2048</dd>
+            <dt>mtimeMs</dt><dd>1796169570000 (2026-12-01T23:59:30.000Z UTC)</dd>
+            <dt>verifiedAtMs</dt><dd>1796169480000 (2026-12-01T23:58:00.000Z UTC)</dd>
+            <dt>stale</dt><dd>true</dd>
+            <dt>recentlyModified</dt><dd>true</dd>
+            <dt>mtime UTC</dt><dd><time datetime="2026-12-01T23:59:30.000Z">2026-12-01 23:59:30 UTC</time></dd>
+          </dl>
+          <dl aria-label="Стан джерела">
+            <dt>sourceId</dt><dd>claude</dd>
+            <dt>label</dt><dd>Claude Code</dd>
+            <dt>rootState</dt><dd>available</dd>
+            <dt>complete</dt><dd>true</dd>
+            <dt>skippedFiles</dt><dd>0</dd>
+            <dt>skippedDirectories</dt><dd>0</dd>
+            <dt>attemptedAtMs</dt><dd>1796169599900 (2026-12-01T23:59:59.900Z UTC)</dd>
+            <dt>lastCompleteAtMs</dt><dd>1796169600000 (2026-12-02T00:00:00.000Z UTC)</dd>
+            <dt>knownCount</dt><dd>0</dd>
+            <dt>staleCount</dt><dd>0</dd>
+          </dl>
+          <dl aria-label="Стан джерела">
+            <dt>sourceId</dt><dd>codex</dd>
+            <dt>label</dt><dd>Codex</dd>
+            <dt>rootState</dt><dd>available</dd>
+            <dt>complete</dt><dd>false</dd>
+            <dt>skippedFiles</dt><dd>3</dd>
+            <dt>skippedDirectories</dt><dd>1</dd>
+            <dt>attemptedAtMs</dt><dd>1796169599900 (2026-12-01T23:59:59.900Z UTC)</dd>
+            <dt>lastCompleteAtMs</dt><dd>1796169480000 (2026-12-01T23:58:00.000Z UTC)</dd>
+            <dt>knownCount</dt><dd>1</dd>
+            <dt>staleCount</dt><dd>1</dd>
+          </dl>
+          <p>Часи перевірок — Unix мілісекунди; час результату: 2026-12-02 00:00:00 UTC.</p>
+          <p>Недавно змінена: давність 0–60 секунд включно; це зміна журналу, а не стан роботи агента чи підтвердження актуальності застарілого рядка.</p>
+          <p>Claude: похідний шлях. Codex: проєкт, байти й час найновішого перевіреного файла розмови.</p>
+        </section>
+    InvalidSourcePage:
+      summary: InvalidSourcePage
+      value: |
+        <!doctype html>
+        <html lang="uk"><head><meta charset="utf-8"><title>agent-ops</title></head><body>
+        <form method="get" action="/"><label>Джерело <select name="source"><option value="all">Усі</option><option value="claude">Claude Code</option><option value="codex">Codex</option><option value="" selected disabled>Оберіть джерело</option></select></label><label>Ліміт <input name="limit" value="50"></label><button>Показати</button></form>
+        <section id="session-index-result" data-selection="" data-invalid-source="true" data-limit="50" data-invalid-limit="false" data-total="" data-shown="" data-counts-complete="false" data-run-id="test-run-a" data-revision="1" data-generated-at-ms="1796169600000">
+          <h2>Індекс сесій</h2>
+          <p>Невідоме джерело. Допустимі варіанти: all, claude, codex. Оберіть джерело; автооновлення призупинено.</p>
+          <p>Знайдено: недоступно; показано: недоступно. Повнота: не підтверджена.</p>
+          <dl aria-label="Стан джерела">
+            <dt>sourceId</dt><dd>claude</dd>
+            <dt>label</dt><dd>Claude Code</dd>
+            <dt>rootState</dt><dd>ще не перевірено</dd>
+            <dt>complete</dt><dd>false</dd>
+            <dt>skippedFiles</dt><dd>0</dd>
+            <dt>skippedDirectories</dt><dd>0</dd>
+            <dt>attemptedAtMs</dt><dd>ще не перевірено</dd>
+            <dt>lastCompleteAtMs</dt><dd>ще не перевірено</dd>
+            <dt>knownCount</dt><dd>0</dd>
+            <dt>staleCount</dt><dd>0</dd>
+          </dl>
+          <dl aria-label="Стан джерела">
+            <dt>sourceId</dt><dd>codex</dd>
+            <dt>label</dt><dd>Codex</dd>
+            <dt>rootState</dt><dd>ще не перевірено</dd>
+            <dt>complete</dt><dd>false</dd>
+            <dt>skippedFiles</dt><dd>0</dd>
+            <dt>skippedDirectories</dt><dd>0</dd>
+            <dt>attemptedAtMs</dt><dd>ще не перевірено</dd>
+            <dt>lastCompleteAtMs</dt><dd>ще не перевірено</dd>
+            <dt>knownCount</dt><dd>0</dd>
+            <dt>staleCount</dt><dd>0</dd>
+          </dl>
+          <p>Часи перевірок — Unix мілісекунди; час результату: 2026-12-02 00:00:00 UTC.</p>
+          <p>Недавно змінена: давність 0–60 секунд включно; це зміна журналу, а не стан роботи агента чи підтвердження актуальності застарілого рядка.</p>
+          <p>Claude: похідний шлях. Codex: проєкт, байти й час найновішого перевіреного файла розмови.</p>
+        </section>
+        </body></html>
+    InvalidSourceFragment:
+      summary: InvalidSourceFragment
+      value: |
+        <section id="session-index-result" data-selection="" data-invalid-source="true" data-limit="50" data-invalid-limit="false" data-total="" data-shown="" data-counts-complete="false" data-run-id="test-run-a" data-revision="1" data-generated-at-ms="1796169600000">
+          <h2>Індекс сесій</h2>
+          <p>Невідоме джерело. Допустимі варіанти: all, claude, codex. Оберіть джерело; автооновлення призупинено.</p>
+          <p>Знайдено: недоступно; показано: недоступно. Повнота: не підтверджена.</p>
+          <dl aria-label="Стан джерела">
+            <dt>sourceId</dt><dd>claude</dd>
+            <dt>label</dt><dd>Claude Code</dd>
+            <dt>rootState</dt><dd>ще не перевірено</dd>
+            <dt>complete</dt><dd>false</dd>
+            <dt>skippedFiles</dt><dd>0</dd>
+            <dt>skippedDirectories</dt><dd>0</dd>
+            <dt>attemptedAtMs</dt><dd>ще не перевірено</dd>
+            <dt>lastCompleteAtMs</dt><dd>ще не перевірено</dd>
+            <dt>knownCount</dt><dd>0</dd>
+            <dt>staleCount</dt><dd>0</dd>
+          </dl>
+          <dl aria-label="Стан джерела">
+            <dt>sourceId</dt><dd>codex</dd>
+            <dt>label</dt><dd>Codex</dd>
+            <dt>rootState</dt><dd>ще не перевірено</dd>
+            <dt>complete</dt><dd>false</dd>
+            <dt>skippedFiles</dt><dd>0</dd>
+            <dt>skippedDirectories</dt><dd>0</dd>
+            <dt>attemptedAtMs</dt><dd>ще не перевірено</dd>
+            <dt>lastCompleteAtMs</dt><dd>ще не перевірено</dd>
+            <dt>knownCount</dt><dd>0</dd>
+            <dt>staleCount</dt><dd>0</dd>
+          </dl>
+          <p>Часи перевірок — Unix мілісекунди; час результату: 2026-12-02 00:00:00 UTC.</p>
+          <p>Недавно змінена: давність 0–60 секунд включно; це зміна журналу, а не стан роботи агента чи підтвердження актуальності застарілого рядка.</p>
+          <p>Claude: похідний шлях. Codex: проєкт, байти й час найновішого перевіреного файла розмови.</p>
+        </section>
+  schemas:
+    HtmlPage:
+      type: string
+      description: Повний HTML-документ зі спільним блоком IndexResult; нормативна
+        структура в x-html-contract.
+    HtmlFragment:
+      type: string
+      description: Один section#session-index-result без layout чи форми; нормативна
+        структура в x-html-contract.
+    Limit:
+      type: integer
+      minimum: 1
+      maximum: 1000
+      default: 50
+    SourceId:
+      type: string
+      enum:
+      - claude
+      - codex
+    Timestamp:
+      type: number
+      description: Скінченний час Unix у мілісекундах; дробова точність дозволена.
+    NullableTimestamp:
+      type:
+      - number
+      - 'null'
+      description: Час Unix у мілісекундах або null до відповідного підтвердження/спроби.
+    Count:
+      type: integer
+      minimum: 0
+    NullableCount:
+      type:
+      - integer
+      - 'null'
+      minimum: 0
+    RootState:
+      type: string
+      enum:
+      - available
+      - missing
+      - unavailable
+    IndexRow:
+      type: object
+      additionalProperties: false
+      required:
+      - sourceId
+      - sessionId
+      - projectPath
+      - projectPathKind
+      - sizeBytes
+      - mtimeMs
+      - verifiedAtMs
+      - stale
+      - recentlyModified
+      properties:
+        sourceId:
+          "$ref": "#/components/schemas/SourceId"
+        sessionId:
+          type: string
+          minLength: 1
+          description: 'Claude: ім’я файла без .jsonl, без нової UUID-валідації; Codex:
+            канонічний UUID нижнього регістру з payload.id.'
+        projectPath:
+          type: string
+          description: 'Claude: похідний шлях; Codex: точний непорожній cwd вибраного
+            файла, без нормалізації чи обходу.'
+        projectPathKind:
+          type: string
+          enum:
+          - derived
+          - cwd
+          description: derived для Claude; cwd для Codex.
+        sizeBytes:
+          type: integer
+          minimum: 0
+        mtimeMs:
+          "$ref": "#/components/schemas/Timestamp"
+        verifiedAtMs:
+          "$ref": "#/components/schemas/Timestamp"
+        stale:
+          type: boolean
+        recentlyModified:
+          type: boolean
+          description: 0 <= generatedAtMs - mtimeMs <= 60000; не стан агента й не
+            підтвердження актуальності stale рядка.
+      allOf:
+      - if:
+          properties:
+            sourceId:
+              const: codex
+        then:
+          properties:
+            sessionId:
+              pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            projectPath:
+              minLength: 1
+            projectPathKind:
+              const: cwd
+        else:
+          properties:
+            projectPathKind:
+              const: derived
+    SourceStatus:
+      type: object
+      additionalProperties: false
+      required:
+      - sourceId
+      - label
+      - rootState
+      - complete
+      - skippedFiles
+      - skippedDirectories
+      - attemptedAtMs
+      - lastCompleteAtMs
+      - knownCount
+      - staleCount
+      properties:
+        sourceId:
+          "$ref": "#/components/schemas/SourceId"
+        label:
+          type: string
+          minLength: 1
+        rootState:
+          anyOf:
+          - "$ref": "#/components/schemas/RootState"
+          - type: 'null'
+        complete:
+          type: boolean
+        skippedFiles:
+          "$ref": "#/components/schemas/Count"
+        skippedDirectories:
+          "$ref": "#/components/schemas/Count"
+        attemptedAtMs:
+          "$ref": "#/components/schemas/NullableTimestamp"
+        lastCompleteAtMs:
+          "$ref": "#/components/schemas/NullableTimestamp"
+        knownCount:
+          "$ref": "#/components/schemas/Count"
+        staleCount:
+          "$ref": "#/components/schemas/Count"
+      description: Окремий стан кожного зареєстрованого джерела незалежно від фільтра.
+        rootState=null лише до спроби; complete=true вимагає available і нульових
+        пропусків; staleCount <= knownCount. За невдалого вибору зберігаються попередні
+        часи й діагностика.
+      allOf:
+      - if:
+          properties:
+            complete:
+              const: true
+        then:
+          properties:
+            rootState:
+              const: available
+            skippedFiles:
+              const: 0
+            skippedDirectories:
+              const: 0
+      - if:
+          properties:
+            rootState:
+              type: 'null'
+        then:
+          properties:
+            complete:
+              const: false
+            attemptedAtMs:
+              type: 'null'
+            lastCompleteAtMs:
+              type: 'null'
+            skippedFiles:
+              const: 0
+            skippedDirectories:
+              const: 0
+            knownCount:
+              const: 0
+            staleCount:
+              const: 0
+    IndexResult:
+      type: object
+      additionalProperties: false
+      required:
+      - selection
+      - invalidSource
+      - limit
+      - invalidLimit
+      - sessions
+      - total
+      - shown
+      - countsComplete
+      - sources
+      - runId
+      - revision
+      - generatedAtMs
+      properties:
+        selection:
+          type:
+          - string
+          - 'null'
+          enum:
+          - all
+          - claude
+          - codex
+          - 
+          default: all
+        invalidSource:
+          type: boolean
+        limit:
+          "$ref": "#/components/schemas/Limit"
+        invalidLimit:
+          type: boolean
+        sessions:
+          type: array
+          maxItems: 1000
+          items:
+            "$ref": "#/components/schemas/IndexRow"
+          description: Не більше limit; унікальний кортеж (sourceId, sessionId), порядок
+            за x-html-contract.
+        total:
+          "$ref": "#/components/schemas/NullableCount"
+        shown:
+          "$ref": "#/components/schemas/NullableCount"
+        countsComplete:
+          type: boolean
+        sources:
+          type: array
+          items:
+            "$ref": "#/components/schemas/SourceStatus"
+          description: Кожне зареєстроване джерело рівно один раз, включно з невибраним.
+        runId:
+          type: string
+          minLength: 1
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        generatedAtMs:
+          "$ref": "#/components/schemas/Timestamp"
+      description: Вхід renderer; sessions.length <= limit, shown=sessions.length,
+        total >= shown для допустимого вибору. countsComplete=true лише за повних
+        поточних звітів усіх вибраних джерел. За invalidSource=true selection/total/shown=null,
+        sessions=[], countsComplete=false.
+      allOf:
+      - if:
+          properties:
+            invalidSource:
+              const: true
+        then:
+          properties:
+            selection:
+              type: 'null'
+            total:
+              type: 'null'
+            shown:
+              type: 'null'
+            sessions:
+              maxItems: 0
+            countsComplete:
+              const: false
+        else:
+          properties:
+            selection:
+              type: string
+            total:
+              type: integer
+            shown:
+              type: integer
+      - if:
+          properties:
+            invalidLimit:
+              const: true
+        then:
+          properties:
+            limit:
+              const: 50
