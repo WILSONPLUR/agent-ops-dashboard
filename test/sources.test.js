@@ -22,3 +22,12 @@ test('AC-12/13: registry exposes a synchronous scan contract but only public des
     assert.equal(session.projectPathKind, 'derived');
   }
 });
+
+test('AC-01: Codex CLI and app share one registered source descriptor', async () => {
+  const { codex, codexHome } = await import('../lib/codex/index.js');
+  const { listSources, getSource } = await import('../lib/sources.js');
+  assert.equal(getSource('codex'), codex);
+  assert.equal(codex.home(), codexHome());
+  assert.deepEqual(listSources().filter(source => source.id === 'codex'),
+    [{ id: 'codex', label: 'Codex' }]);
+});

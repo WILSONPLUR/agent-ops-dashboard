@@ -110,7 +110,7 @@
         "test/sources.test.js"
       ],
       "file": "docs/features/codex-source/tasks/codex-scan.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T6",

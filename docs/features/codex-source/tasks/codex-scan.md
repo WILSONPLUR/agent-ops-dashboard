@@ -9,8 +9,8 @@ files_hint: ["lib/codex/index.js", "lib/codex/sessions.js", "test/codex-sessions
 owner: "maintainer"
 estimate: "6h"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T5 — Зареєструвати Codex і вибрати представника розмови

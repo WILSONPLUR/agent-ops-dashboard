@@ -11,7 +11,7 @@
 | T2 | [Ізолювати обидві синтетичні домашні теки](./synthetic-homes.md) | wiring | maintainer | 4h | T1 | done | COMMIT |
 | T3 | [Додати спільний звіт реєстру й адаптера Claude](./shared-scan-report.md) | infra | maintainer | 5h | T2 | done | COMMIT |
 | T4 | [Прочитати лише дозволений початковий запис Codex](./bounded-session-meta.md) | infra | maintainer | 6h | T2 | done | COMMIT |
-| T5 | [Зареєструвати Codex і вибрати представника розмови](./codex-scan.md) | infra | maintainer | 6h | T3, T4 | todo | — |
+| T5 | [Зареєструвати Codex і вибрати представника розмови](./codex-scan.md) | infra | maintainer | 6h | T3, T4 | done | COMMIT |
 | T6 | [Зберегти незалежні перевірені знімки джерел у RAM](./source-snapshots.md) | app | maintainer | 6h | T3 | todo | — |
 | T7 | [Підготувати вибір, глобальний порядок і свіжість індексу](./index-projection.md) | domain | maintainer | 4h | T3 | todo | — |
 | T8 | [Зібрати SCR-01 із формою й узгодженим HTML-блоком](./index-html.md) | ui | maintainer | 6h | T7 | todo | — |
