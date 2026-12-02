@@ -121,3 +121,24 @@ test('codex-source SCR-01: shared fragment and native form expose escaped index 
   assert.match(invalid, /Unknown source/);
   assert.doesNotMatch(invalid, /<table|No sessions found|Refresh/);
 });
+test('codex-source AC-12/13/14/15: source diagnostics distinguish partial and unavailable from empty', async () => {
+  const { renderIndexResult } = await import('../views/session-index.js');
+  const page = { selection: 'claude', invalidSource: false, limit: 50, invalidLimit: false,
+    total: 0, shown: 0, countsComplete: false, runId: 'run', revision: 1,
+    generatedAtMs: 100000, sessions: [], sources: [
+      { sourceId: 'claude', label: 'Claude Code', rootState: 'available', complete: false,
+        skippedFiles: 3, skippedDirectories: 1, attemptedAtMs: 100000,
+        lastCompleteAtMs: null, knownCount: 0, staleCount: 0 },
+      { sourceId: 'codex', label: 'Codex', rootState: 'unavailable', complete: false,
+        skippedFiles: 0, skippedDirectories: 0, attemptedAtMs: 100000,
+        lastCompleteAtMs: null, knownCount: 0, staleCount: 0 },
+    ] };
+  const html = renderIndexResult(page);
+  assert.match(html, /Claude Code.*Partial/);
+  assert.match(html, /Codex.*Unavailable/);
+  assert.match(html, /Skipped files: 3/);
+  assert.match(html, /Inaccessible directories: 1/);
+  assert.match(html, /file count inside is unknown/);
+  assert.match(html, /No complete check yet/);
+  assert.doesNotMatch(html, /No sessions found/);
+});

@@ -9,8 +9,8 @@ files_hint: ["views/session-index.js", "test/session-index-view.test.js"]
 owner: "maintainer"
 estimate: "5h"
 context_budget: "L"   # justified: Незалежні стани джерел, переходи RAM і повні AC-12–15 потрібні разом, щоб не сплутати partial з empty; 5 год роботи.
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T9 — Показати незалежні стани джерел і застарілі рядки

@@ -205,7 +205,7 @@
         "test/session-index-view.test.js"
       ],
       "file": "docs/features/codex-source/tasks/source-state-html.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T10",

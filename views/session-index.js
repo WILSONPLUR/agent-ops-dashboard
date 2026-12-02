@@ -6,6 +6,19 @@ function renderTime(ms) {
   return `<time datetime="${esc(iso)}">${esc(iso.replace('T', ' ').replace('Z', ' UTC'))}</time>`;
 }
 
+function renderSourceStatus(source) {
+  const state = source.rootState === null ? 'Not checked'
+    : source.rootState === 'missing' ? 'Missing: home or sessions directory not found'
+      : source.rootState === 'unavailable' ? 'Unavailable: check access permissions'
+        : !source.complete ? 'Partial result'
+          : source.knownCount === 0 ? 'Empty: fully checked' : 'Available: fully checked';
+  return `<div class="${source.complete ? 'sub' : 'note'}"><strong>${esc(source.label)} (${esc(source.sourceId)}): ${esc(state)}</strong>
+<p>Complete: ${esc(source.complete)}; known sessions: ${esc(source.knownCount)}; stale sessions: ${esc(source.staleCount)}.</p>
+<p>Skipped files: ${esc(source.skippedFiles)}; Inaccessible directories: ${esc(source.skippedDirectories)}${source.skippedDirectories ? '; file count inside is unknown' : ''}.</p>
+<p>Last attempted: ${source.attemptedAtMs === null ? 'Not checked' : renderTime(source.attemptedAtMs)}; last complete check: ${source.lastCompleteAtMs === null ? 'No complete check yet' : renderTime(source.lastCompleteAtMs)}.</p>
+</div>`;
+}
+
 export function renderIndexResult(page) {
   const fields = { selection: page.selection, 'invalid-source': page.invalidSource,
     limit: page.limit, 'invalid-limit': page.invalidLimit, total: page.total, shown: page.shown,
@@ -32,6 +45,7 @@ export function renderIndexResult(page) {
 <h2>Session index</h2>
 ${notes.map(note => `<p class="note">${esc(note)}</p>`).join('')}
 <p class="sub">Found: ${esc(page.total ?? 'unavailable')}; shown: ${esc(page.shown ?? 'unavailable')}. Completeness: ${page.countsComplete ? 'confirmed' : 'not confirmed'}.</p>
+${page.sources.map(renderSourceStatus).join('')}
 ${page.invalidSource ? '' : `<a href="${refresh}">Refresh</a>`}
 ${page.invalidSource ? '' : rows ? table : page.countsComplete ? empty('No sessions found.') : ''}
 <p class="dim">Codex project, bytes and modified time come from the newest verified file of each conversation.</p>
