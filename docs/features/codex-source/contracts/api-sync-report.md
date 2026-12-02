@@ -127,7 +127,6 @@ HTML-носій і заголовок мають явне походження �
 | `refreshSessionIndex.sources[].lastCompleteAtMs` | `data-model.md` → `IndexResult / SourceStatus.lastCompleteAtMs` | high |
 | `refreshSessionIndex.sources[].knownCount` | `data-model.md` → `IndexResult / SourceStatus.knownCount` | high |
 | `refreshSessionIndex.sources[].staleCount` | `data-model.md` → `IndexResult / SourceStatus.staleCount` | high |
-
 | `getSessionIndex.text/html` | Feature ADR-0002, repo ADR-0003; `IndexResult` → renderer → повний документ | high (explicit ADR) |
 | `refreshSessionIndex.text/html` | Feature ADR-0002/0005; `IndexResult` → той самий renderer → один блок | high (explicit ADR) |
 | `getSessionIndex.Cache-Control` | Spec AC-08, ADR-0005: поточна перевірка, без кешованих відповідей | high (explicit requirement) |
