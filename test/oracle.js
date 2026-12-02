@@ -3,6 +3,20 @@
 import { readdirSync, readFileSync, lstatSync } from 'node:fs';
 import { join, basename, dirname } from 'node:path';
 
+// Test-created manifests supply IDs/cwds; expected selection uses file metadata only.
+export function codexExpected(manifest) {
+  const winners = new Map();
+  for (const entry of manifest) {
+    const stat = lstatSync(entry.path);
+    const row = { sourceId: 'codex', sessionId: entry.id.toLowerCase(), projectPath: entry.cwd,
+      projectPathKind: 'cwd', sizeBytes: stat.size, mtimeMs: stat.mtimeMs };
+    const previous = winners.get(row.sessionId);
+    if (!previous || row.mtimeMs > previous.row.mtimeMs ||
+      (row.mtimeMs === previous.row.mtimeMs && entry.path < previous.path)) winners.set(row.sessionId, { row, path: entry.path });
+  }
+  return [...winners.values()].map(({ row }) => row);
+}
+
 // `find <dir> -name '*.jsonl' -type f` ; with exactDepth = 2 it is `-mindepth 2 -maxdepth 2`,
 // i.e. only <project>/<sessionId>.jsonl, not the subagent transcripts nested deeper.
 // lstat, not stat: a symlink is not a session, so the oracle must not follow it.

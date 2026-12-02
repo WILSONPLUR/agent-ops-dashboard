@@ -9,8 +9,8 @@ files_hint: ["test/runtime-guard.js", "test/oracle.js", "test/session-index-priv
 owner: "maintainer"
 estimate: "6h"
 context_budget: "L"   # justified: Одна наскрізна матриця приватності/відмов потребує звіту адаптера, проєкції й повних AC; локальні тести вже належать T3–T12.
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T13 — Перевірити приватність і матрицю файлових відмов наскрізно

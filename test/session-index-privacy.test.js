@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, fixtureHome } from './helpers.js';
+import { startServer, fixtureHome, codexFixtureHome } from './helpers.js';
 import * as fs from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -83,7 +83,7 @@ test('AC-01/02/11/12/13: independent metadata oracle matches full and limited HT
   // Let node:test flush its startup events before observing application output.
   await new Promise(resolve => setImmediate(resolve));
   for (const limit of [1, 1000]) {
-    const guard = observeRuntime(home, srv.base);
+    const guard = observeRuntime(home, srv.base, codexFixtureHome);
     let html;
     try {
       html = await srv.text('/?source=claude&limit=' + limit);

@@ -310,7 +310,7 @@
         "test/codex-source-acceptance.test.js"
       ],
       "file": "docs/features/codex-source/tasks/privacy-failure-acceptance.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T14",
