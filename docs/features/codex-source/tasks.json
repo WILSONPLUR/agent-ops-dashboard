@@ -357,7 +357,7 @@
         "scripts/check-session-index.mjs"
       ],
       "file": "docs/features/codex-source/tasks/latency-acceptance.md",
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": "T16",

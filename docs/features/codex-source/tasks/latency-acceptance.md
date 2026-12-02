@@ -9,8 +9,8 @@ files_hint: ["scripts/check-session-index.mjs"]
 owner: "maintainer"
 estimate: "4h"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T15 — Виміряти повну відповідь на 1000 сесій двох джерел
