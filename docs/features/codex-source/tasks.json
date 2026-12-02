@@ -257,7 +257,7 @@
         "test/session-index-client.test.js"
       ],
       "file": "docs/features/codex-source/tasks/fragment-guards.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T12",

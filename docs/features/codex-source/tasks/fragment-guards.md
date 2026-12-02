@@ -9,8 +9,8 @@ files_hint: ["public/session-index.js", "test/session-index-client.test.js"]
 owner: "maintainer"
 estimate: "6h"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T11 — Перевірити належність і версію HTML-фрагмента
