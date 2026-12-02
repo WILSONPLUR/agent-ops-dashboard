@@ -1,0 +1,136 @@
+# Validation — codex-source
+
+Дата: 2026-12-02. Гілка: `codex/codex-source`. Стан коду: T1–T13 і T15 реалізовано;
+T14 має часткові браузерні докази й блокер native hidden; T16 лишається blocked.
+Це не незалежне review й не рішення про випуск. Roadmap лишається `building`.
+
+## Environment
+
+Apple M1 Pro, arm64, Darwin 27.2.0, Node v22.23.1. Chrome 158.0.8127.91;
+Playwright узято з уже встановленого застосунку, без залежностей репозиторію.
+Усі прийняті нижче запуски використовували синтетичні fixtures/disposable homes.
+Linux/Windows і CI Node 24/26 в цьому сеансі не запускалися.
+
+## Unit / HTTP gate
+
+Команда: `npm run verify` (через RTK). Exit 0: **64 tests, 64 pass, 0 fail,
+0 skipped**. Preverify закріпив mtime 11 fixture-файлів. Окремого lint/vet/build
+немає; Docker-інтеграційного контуру в репозиторії немає. HTTP-тести виконано
+локально на loopback з дозволом sandbox, не підмінено статичними перевірками.
+
+Покрито registry report, обидва synthetic home, формати Codex, дублікати,
+independent source/home snapshots, stale/full recovery, source/limit query,
+глобальний порядок, часові межі recentlyModified, SSR/fragment, клієнтські
+generation/runId/revision guards і керований visible/hidden цикл.
+
+## Security / privacy
+
+[Preflight](security-review.md) виконано перед reader. T13:
+`node --test test/codex-source-acceptance.test.js` і повні ворота.
+У прийнятому повному gate — exit 0. Додано незалежний manifest oracle,
+runtime observer обох коренів і fd lifecycle/позицій/сумарних байтів.
+
+Перевірено обидва опорні різновиди CLI/vscode, LF на байті 1 048 576 і за межею,
+EOF без LF, невірний перший рядок, довгий хвіст, невідомий/службовий source,
+відмови open/fstat/realpath/read, підміну fd/предка й symlink. На звичайному
+першому рядку зчитано точно його довжину включно з LF, жодного байта хвоста.
+Попередня реалізація читала 4096 замість 170 байтів; тест відтворив помилку,
+reader виправлено в `f62b546` на однобайтові readSync з явними позиціями.
+
+Для спостережуваних обох HTTP-поверхонь: 0 заборонених файлових операцій,
+0 незакритих відстежуваних fd, 0 зовнішніх мережевих спроб, 0 application logs,
+0 контрольних PRIVATE-маркерів у HTML; bytes/mode/mtime синтетичних джерел
+не змінено. Claude JSONL не відкривається. Невідомий числовий fd, write-open
+та читання після LF відхиляються самим test observer.
+
+Обмеження доказу: перед оновленням T15 агент помилково запустив старий load-скрипт
+без явного synthetic `CODEX_HOME`. Скрипт задавав лише `CLAUDE_HOME`; він завершився
+exit 1 на старому HTML-селекторі `0 !== 1000`. Ізоляцію того запуску не підтверджено,
+його не включено до privacy/load PASS. Текст журналів у виводі не з'явився.
+Після виправлення обидва home задаються до server import, включно з командним рядком.
+
+## Browser acceptance — partial
+
+Команда (шляхи до наявних інструментів належать цьому середовищу):
+
+```sh
+PLAYWRIGHT_MODULE=/Applications/ChatGPT.app/Contents/Resources/cua_node/lib/node_modules/playwright/index.mjs \
+PLAYWRIGHT_CHROMIUM_EXECUTABLE='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' \
+node --test test/session-index-browser.check.js
+```
+
+Exit 0 для реалізованої suite, 1 test / 1 pass; тривалість 73 126 мс. Це **не PASS
+усього T14**, оскільки suite явно повертає hiddenAcceptance `NOT VERIFIED`.
+
+Матриця: 500 Claude + 500 Codex, JS on/off × 360/1280 px × light/dark — 8 конфігурацій.
+У кожній 1000 рядків, сім колонок, повні hostile cwd як текст, 0 виконуваних
+вставок, ширина документа не перевищує viewport. Перевірено GET/JS форму,
+повторне відкриття URL, Refresh, invalid limit/source, відсутність polling для
+unknown source, збереження незастосованого поля й фокусу під час polling.
+0 pageerror, 0 зовнішніх запитів. Перевірено реальний DOM parser/guards,
+нижчу revision, новий/retired runId та затриману мережеву відповідь A–B–A.
+
+| Сценарій | Фактичний час, мс | Межа |
+|---|---:|---:|
+| Перше наступне автооновлення | 2320,23 | ≤5000 |
+| Claude create / edit / delete | 2305,45 / 2266,92 / 2282,30 | ≤5000 кожний |
+| Codex create / edit / delete | 2296,34 / 2320,73 / 2304,50 | ≤5000 кожний |
+| Partial stale / repair | 2294,82 / 2298,41 | ≤5000 кожний |
+| Transport failure / recovery | 1957,82 / 2296,43 | ≤5000 кожний |
+| Root unavailable / recovery | 1972,96 / 2349,94 | ≤5000 кожний |
+| Missing / empty / home recovery | 1964,19 / 2017,81 / 2407,67 | ≤5000 кожний |
+| A–B–A після відпускання затриманої відповіді | 271,55 | Без відкату блока |
+
+### Native hidden — NOT VERIFIED / blocker T14
+
+Ізольований Chrome повертав `document.visibilityState="visible"` для фонової
+сторінки й після CDP minimize. Перевірено headless/headed, focus emulation off,
+окремі вкладки та disposable persistent profile; особистий профіль не використовувався.
+DOM-властивість visibilityState для отримання PASS не підміняли. Unit-тест
+доводить керовану паузу/повернення та один активний запит, проте не замінює
+реального браузерного доказу 0 нових циклів hidden і відновлення ≤5 секунд.
+Також точні 0/60-секундні межі recentlyModified доведено unit-тестами; повна
+браузерна часова матриця AC-09 ще не виконана. T14 і залежний T16 не завершені.
+
+## Load acceptance
+
+Команда:
+
+```sh
+CLAUDE_HOME=fixtures/claude-home CODEX_HOME=fixtures/codex-home node scripts/check-session-index.mjs
+```
+
+Exit 0. Disposable набір: 500 Claude + 500 Codex (250 CLI, 250 vscode з alternate
+іменем), 1000 кандидатів/унікальних сесій, 10 Claude-проєктів. Початкові Codex
+рядки 245–248 байтів, сумарно 123 250; хвіст кожного файла 65 536 байтів.
+30 послідовних `GET /?source=all&limit=1000`, кожного разу повністю отримано HTML
+з 1000 рядків. Вимірювання охоплює HTTP, обхід, reader, snapshots і SSR.
+
+Перше читання **268,423917 мс** залишається у вибірці. Nearest-rank p95:
+відсортований масив, index 28; **275,353916 мс ≤500 мс**. Без окремого прогріву.
+Усі 30 тривалостей у мс, у початковому порядку:
+
+```text
+268.423917, 306.167708, 273.808459, 244.984916, 239.366750,
+232.098083, 227.280834, 244.870084, 226.714292, 221.354916,
+223.327291, 224.063334, 224.588459, 232.666667, 247.437542,
+239.917459, 233.933834, 229.633833, 238.239667, 231.385375,
+234.006583, 236.948125, 270.001459, 275.353916, 243.609917,
+230.202000, 233.542375, 223.952291, 220.419542, 225.095500
+```
+
+Поза timed phase незалежний oracle підтвердив глобальний порядок і всі 1000 рядків.
+Observer виміряв точно 123 250 байтів початкових записів; хвости не прочитано.
+0 writes/network/logs/leaks, 0 відкритих відстежуваних fd; SHA-256/mode/mtime/size
+всіх 1000 файлів до/після збіглися. Це локальний доказ для наведеного набору,
+не гарантія для 500 початкових записів по 1 MiB чи інших ОС.
+
+## Handoff
+
+Завершені поточним продовженням коміти: `1351027` (T11), `7534e37` (T12),
+`f62b546` (T13), `36618d2` (T15). `fae2356` зберігає частковий T14 зі статусом
+blocked. Статуси: [tracker](tasks/tracker.md), [tasks.json](tasks.json).
+README й architecture-map підготовлені за фактичним кодом; T16 лишається blocked
+через T14. Після закриття браузерних прогалин повторити відповідний acceptance,
+оновити цей звіт і статуси, тоді незалежний `/sdd:review codex-source`, потім
+`/sdd:ship codex-source`. Merge/push/ship у цьому запуску не виконувалися.

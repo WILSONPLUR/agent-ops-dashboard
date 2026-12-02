@@ -9,8 +9,8 @@ files_hint: ["README.md", "docs/architecture-map.md", "docs/features/codex-sourc
 owner: "maintainer"
 estimate: "2h"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "blocked"
+step: "dep T14 — native hidden browser acceptance unverified"
 ---
 
 # T16 — Оновити документацію запуску й докази перевірок
