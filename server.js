@@ -1,10 +1,12 @@
 import express from 'express';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { claudeHome, projectsDir, scanSessions } from './lib/claude/index.js';
+import { claudeHome } from './lib/claude/index.js';
+import './lib/codex/index.js';
+import { createSessionState } from './lib/session-state.js';
 import { listSources } from './lib/sources.js';
-import { prepareSessionIndex } from './lib/session-index.js';
-import { renderSessionIndex } from './views/session-index.js';
+import { parseSource, projectSessionIndex } from './lib/session-index.js';
+import { renderIndexPage, renderIndexResult } from './views/session-index.js';
 import { layout } from './views/layout.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -16,13 +18,17 @@ app.get('/api/health', (req, res) => {
   res.json({ ok: true, sources: listSources(), claudeHome: claudeHome() });
 });
 
-app.get('/', (req, res) => {
-  const limits = new URL(req.originalUrl, 'http://127.0.0.1').searchParams.getAll('limit');
-  const page = prepareSessionIndex(scanSessions(projectsDir()), limits);
-  res.type('html').send(layout({
+const sessionState = createSessionState();
+app.get(['/', '/fragments/session-index'], (req, res) => {
+  const query = new URL(req.originalUrl, 'http://127.0.0.1').searchParams;
+  const sources = query.getAll('source');
+  const page = projectSessionIndex(sessionState.refresh(!parseSource(sources).invalidSource),
+    sources, query.getAll('limit'));
+  res.status(page.invalidSource ? 400 : 200).set('Cache-Control', 'no-store').type('html');
+  if (req.path === '/fragments/session-index') return res.send(renderIndexResult(page));
+  res.send(layout({
     title: 'agent-ops',
-    body: renderSessionIndex(page),
-    source: 'Claude Code',
+    body: renderIndexPage(page),
     home: claudeHome(),
   }));
 });

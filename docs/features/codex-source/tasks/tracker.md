@@ -16,7 +16,7 @@
 | T7 | [Підготувати вибір, глобальний порядок і свіжість індексу](./index-projection.md) | domain | maintainer | 4h | T3 | done | COMMIT |
 | T8 | [Зібрати SCR-01 із формою й узгодженим HTML-блоком](./index-html.md) | ui | maintainer | 6h | T7 | done | COMMIT |
 | T9 | [Показати незалежні стани джерел і застарілі рядки](./source-state-html.md) | ui | maintainer | 5h | T6, T8 | done | COMMIT |
-| T10 | [Підключити обидва джерела до сторінки й HTML-фрагмента](./http-composition.md) | ports | maintainer | 6h | T5, T6, T7, T9 | todo | — |
+| T10 | [Підключити обидва джерела до сторінки й HTML-фрагмента](./http-composition.md) | ports | maintainer | 6h | T5, T6, T7, T9 | done | COMMIT |
 | T11 | [Перевірити належність і версію HTML-фрагмента](./fragment-guards.md) | ui | maintainer | 6h | T10 | todo | — |
 | T12 | [Оновлювати видиму вкладку послідовними запитами](./visible-refresh.md) | ui | maintainer | 6h | T11 | todo | — |
 | T13 | [Перевірити приватність і матрицю файлових відмов наскрізно](./privacy-failure-acceptance.md) | tests | maintainer | 6h | T12 | todo | — |

@@ -9,8 +9,8 @@ files_hint: ["server.js", "test/session-index-http.test.js", "test/skeleton.test
 owner: "maintainer"
 estimate: "6h"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T10 — Підключити обидва джерела до сторінки й HTML-фрагмента

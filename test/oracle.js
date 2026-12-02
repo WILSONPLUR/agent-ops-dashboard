@@ -36,6 +36,11 @@ export function sessionMetadata(projectsDir) {
 export function sessionRows(html) {
   const decode = text => text.replaceAll('&quot;', '"').replaceAll('&gt;', '>')
     .replaceAll('&lt;', '<').replaceAll('&amp;', '&');
+  if (html.includes('data-label="Session ID"')) {
+    return [...html.matchAll(/<td class="id" data-label="Session ID">([^<]*)<\/td>\s*<td class="project-path" data-label="Project">(?:Derived path|Working directory): ([^<]*)<\/td>\s*<td class="num" data-label="Bytes">(\d+)<\/td>\s*<td data-label="Modified"><time datetime="([^"]+)">([^<]*)<\/time>/g)]
+      .map(m => ({ sessionId: decode(m[1]), derivedPath: decode(m[2]), sizeBytes: Number(m[3]),
+        mtimeMs: Date.parse(m[4]), utc: m[5] }));
+  }
   return [...html.matchAll(/<tr>\s*<td class="id" data-label="Session">([^<]*)<\/td>\s*<td data-label="Project"><div class="project">([^<]*)<\/div><div class="project-path">Derived path: ([^<]*)<\/div><\/td>\s*<td class="num" data-label="Bytes">(\d+)<\/td>\s*<td data-label="Modified"><time datetime="([^"]+)">([^<]*)<\/time>/g)]
     .map(m => ({ sessionId: decode(m[1]), projectName: decode(m[2]), derivedPath: decode(m[3]),
       sizeBytes: Number(m[4]), mtimeMs: Date.parse(m[5]), utc: m[6] }));

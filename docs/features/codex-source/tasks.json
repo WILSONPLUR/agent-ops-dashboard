@@ -237,7 +237,7 @@
         "test/runtime-guard.js"
       ],
       "file": "docs/features/codex-source/tasks/http-composition.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T11",
