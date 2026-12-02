@@ -9,8 +9,8 @@ files_hint: ["test/session-index-browser.check.js"]
 owner: "maintainer"
 estimate: "8h"
 context_budget: "L"   # justified: Браузерний acceptance охоплює один SCR-01 у всіх станах і повні наскрізні AC; unit/HTTP та load виділено окремо, обсяг до 8 год.
-status: "todo"
-step: ""
+status: "blocked"
+step: "GATE — native hidden state unavailable in isolated Chrome"
 ---
 
 # T14 — Перевірити SCR-01 та свіжість у справжньому браузері

@@ -338,7 +338,7 @@
         "test/session-index-browser.check.js"
       ],
       "file": "docs/features/codex-source/tasks/browser-acceptance.md",
-      "status": "todo"
+      "status": "blocked"
     },
     {
       "id": "T15",
@@ -357,7 +357,7 @@
         "scripts/check-session-index.mjs"
       ],
       "file": "docs/features/codex-source/tasks/latency-acceptance.md",
-      "status": "todo"
+      "status": "in_progress"
     },
     {
       "id": "T16",
