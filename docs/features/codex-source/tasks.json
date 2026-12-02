@@ -156,7 +156,7 @@
         "test/session-index.test.js"
       ],
       "file": "docs/features/codex-source/tasks/index-projection.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T8",

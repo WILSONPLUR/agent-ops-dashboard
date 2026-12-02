@@ -9,8 +9,8 @@ files_hint: ["lib/session-index.js", "test/session-index.test.js"]
 owner: "maintainer"
 estimate: "4h"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T7 — Підготувати вибір, глобальний порядок і свіжість індексу
