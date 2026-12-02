@@ -9,8 +9,8 @@ files_hint: ["docs/features/codex-source/security-review.md"]
 owner: "maintainer"
 estimate: "4h"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T1 — Перевірити безпечний файловий доступ до реалізації
