@@ -84,7 +84,7 @@
         "test/codex-session-meta.test.js"
       ],
       "file": "docs/features/codex-source/tasks/bounded-session-meta.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T5",

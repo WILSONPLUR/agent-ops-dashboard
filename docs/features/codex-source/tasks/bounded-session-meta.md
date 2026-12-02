@@ -9,8 +9,8 @@ files_hint: ["lib/codex/session-meta.js", "test/codex-session-meta.test.js"]
 owner: "maintainer"
 estimate: "6h"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T4 — Прочитати лише дозволений початковий запис Codex
