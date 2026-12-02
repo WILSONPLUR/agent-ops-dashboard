@@ -283,7 +283,7 @@
         "test/session-index-privacy.test.js"
       ],
       "file": "docs/features/codex-source/tasks/visible-refresh.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T13",

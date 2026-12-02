@@ -19,6 +19,48 @@ async function harness() {
 }
 const response = nodes => ({ status: 200, contentType: 'text/html; charset=utf-8', html: nodes });
 
+test('refresh loop serializes requests, pauses hidden tabs and retries after completion', async () => {
+  const { createRefreshLoop } = await import('../public/session-index.js');
+  const h = await harness();
+  let visible = true;
+  let timer;
+  let finish;
+  let calls = 0;
+  const loop = createRefreshLoop({ guard: h.guard, visible: () => visible,
+    setTimer(fn, ms) { assert.equal(ms, 2000); assert.equal(timer, undefined); timer = fn; return 1; },
+    clearTimer() { timer = undefined; },
+    fetchResult() { calls++; return new Promise(resolve => { finish = resolve; }); },
+  });
+  const tick = async () => { const fn = timer; timer = undefined; fn(); await Promise.resolve(); };
+  loop.start();
+  await tick();
+  assert.equal(calls, 1);
+  assert.equal(timer, undefined);
+  visible = false; loop.visibilityChanged();
+  visible = true; loop.visibilityChanged(); loop.visibilityChanged();
+  assert.equal(calls, 1);
+  finish(response([node({ revision: '3' })]));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls, 2);
+  visible = false; loop.visibilityChanged();
+  finish({ status: 500 });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.warning(), true);
+  assert.equal(timer, undefined);
+  visible = true; loop.visibilityChanged();
+  assert.equal(calls, 3);
+  finish(response([node({ revision: '4' })]));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.warning(), false);
+  assert.equal(typeof timer, 'function');
+  visible = false; loop.visibilityChanged();
+  assert.equal(timer, undefined);
+  loop.setView(null, 50);
+  visible = true; loop.visibilityChanged();
+  assert.equal(calls, 3);
+  loop.stop();
+});
+
 test('fragment generations reject A–B–A and versions cannot roll back after a restart', async () => {
   const h = await harness();
   const old = h.guard.capture();

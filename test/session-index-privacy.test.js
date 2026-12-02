@@ -101,7 +101,9 @@ test('AC-01/02/11/12/13: independent metadata oracle matches full and limited HT
     for (const row of actual) assert.match(row.utc, /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3} UTC$/);
     assert.match(html, /default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data:/);
     assert.doesNotMatch(html, /SYNTHETIC_PRIVATE_MARKER|<img|onerror="evil/);
-    assert.equal((html.match(/<script /g) || []).length, 1, 'only the existing theme script');
+    assert.deepEqual([...html.matchAll(/<script\b[^>]*src="([^"]+)"[^>]*><\/script>/g)].map(m => m[1]),
+      ['/theme.js', '/session-index.js'], 'only the two local scripts');
+    assert.equal((html.match(/<script /g) || []).length, 2);
   }
   assert.deepEqual(snapshot(home), before, 'source names, modes, bytes, content and mtime remain unchanged');
   assert.equal(oracle.sessionMetadata(join(fixtureHome, 'projects')).length, 6);

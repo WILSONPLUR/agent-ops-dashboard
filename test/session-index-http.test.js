@@ -29,6 +29,8 @@ test('AC-13: the session index preserves the dashboard shell and stylesheet', as
   assert.match(html, /<h1>Session index<\/h1>/);
   assert.match(html, /Read-only\. Nothing here writes/);
   assert.match(html, /<form[^>]+method="get"/);
+  assert.match(html, /<script type="module" src="\/session-index.js"><\/script>/);
+  assert.match(html, /<noscript>.*Refresh/s);
   assert.equal((await srv.get('/style.css')).status, 200);
 });
 

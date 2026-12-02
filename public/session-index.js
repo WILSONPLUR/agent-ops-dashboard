@@ -73,3 +73,96 @@ export function createFragmentGuard({ getRoot, replaceRoot, setWarning, parse })
     },
   };
 }
+
+export function createRefreshLoop({ guard, visible, fetchResult, setTimer = setTimeout, clearTimer = clearTimeout }) {
+  let timer = null;
+  let active = false;
+  let immediate = false;
+  let stopped = false;
+  function cancelTimer() {
+    if (timer !== null) clearTimer(timer);
+    timer = null;
+  }
+  const eligible = () => !stopped && visible() && selections.has(guard.capture().selection);
+  function schedule() {
+    cancelTimer();
+    if (eligible()) timer = setTimer(() => { timer = null; void request(); }, 2000);
+  }
+  async function request() {
+    cancelTimer();
+    if (!eligible()) return;
+    if (active) { immediate = true; return; }
+    active = true;
+    immediate = false;
+    const captured = guard.capture();
+    try { guard.accept(captured, await fetchResult(captured)); }
+    catch { guard.fail(captured); }
+    finally {
+      active = false;
+      if (immediate && eligible()) void request();
+      else schedule();
+    }
+  }
+  return {
+    start: schedule,
+    stop() { stopped = true; cancelTimer(); },
+    visibilityChanged() { cancelTimer(); if (eligible()) void request(); },
+    setView(selection, limit) { guard.setView(selection, limit); cancelTimer(); if (eligible()) void request(); },
+  };
+}
+
+export function startSessionIndex(document, window) {
+  let root = document.getElementById('session-index-result');
+  const form = document.querySelector('form[action="/"]');
+  if (!root || !form) return;
+  const warning = document.createElement('p');
+  warning.className = 'note';
+  warning.setAttribute('role', 'status');
+  warning.hidden = true;
+  root.before(warning);
+  const guard = createFragmentGuard({ getRoot: () => root,
+    replaceRoot(next) { root.replaceWith(next); root = next; },
+    setWarning(stale) {
+      warning.hidden = !stale;
+      warning.textContent = stale ? 'Update failed. The previous result and verification times are preserved; retrying automatically.' : '';
+    },
+    parse: html => parseFragment(html, document),
+  });
+  const loop = createRefreshLoop({ guard, visible: () => document.visibilityState === 'visible',
+    async fetchResult(view) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 10000);
+      try {
+        const query = new URLSearchParams(window.location.search);
+        const response = await window.fetch('/fragments/session-index?' + query, {
+          cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal: controller.signal,
+        });
+        return { status: response.status, contentType: response.headers.get('content-type'), html: await response.text() };
+      } finally { clearTimeout(timeout); }
+    },
+  });
+  function navigate(url) {
+    const sources = url.searchParams.getAll('source');
+    const selection = sources.length === 0 ? 'all' : sources.length === 1 && selections.has(sources[0]) ? sources[0] : null;
+    const limits = url.searchParams.getAll('limit');
+    const limit = limits.length === 1 && integer(limits[0], 1) && Number(limits[0]) <= 1000 ? Number(limits[0]) : 50;
+    form.elements.source.value = selection ?? '';
+    form.elements.limit.value = String(limit);
+    loop.setView(selection, limit);
+  }
+  form.addEventListener('submit', event => {
+    if (!selections.has(form.elements.source.value)) return;
+    event.preventDefault();
+    const url = new URL('/', window.location.href);
+    url.search = new URLSearchParams({ source: form.elements.source.value, limit: form.elements.limit.value });
+    window.history.pushState(null, '', url);
+    navigate(url);
+  });
+  window.addEventListener('popstate', () => navigate(new URL(window.location.href)));
+  document.addEventListener('visibilitychange', () => loop.visibilityChanged());
+  window.addEventListener('pagehide', () => loop.stop(), { once: true });
+  loop.start();
+  return loop;
+}
+
+if (typeof document !== 'undefined') startSessionIndex(document, window);

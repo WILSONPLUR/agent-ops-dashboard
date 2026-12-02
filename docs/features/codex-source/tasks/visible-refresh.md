@@ -9,8 +9,8 @@ files_hint: ["public/session-index.js", "server.js", "test/session-index-client.
 owner: "maintainer"
 estimate: "6h"
 context_budget: "L"   # justified: Один цикл видимості потребує guards, HTTP-носіїв і повних AC-08–11/15; guards уже відокремлено в T11.
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T12 — Оновлювати видиму вкладку послідовними запитами

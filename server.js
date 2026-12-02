@@ -28,8 +28,9 @@ app.get(['/', '/fragments/session-index'], (req, res) => {
   if (req.path === '/fragments/session-index') return res.send(renderIndexResult(page));
   res.send(layout({
     title: 'agent-ops',
-    body: renderIndexPage(page),
+    body: renderIndexPage(page) + '<noscript><p class="note">Automatic updates require JavaScript. Use Show or Refresh to check for changes.</p></noscript>',
     home: claudeHome(),
+    head: '<script type="module" src="/session-index.js"></script>',
   }));
 });
 
