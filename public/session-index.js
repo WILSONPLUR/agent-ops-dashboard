@@ -41,6 +41,8 @@ function completeTree(root) {
   const headers = text('TH');
   const times = elements.filter(element => element.tagName === 'TIME');
   const paragraphs = text('P');
+  const statusLines = elements.filter(element => element.tagName === 'P' &&
+    element.textContent?.startsWith('Last attempted:'));
   const data = root.dataset;
   const footer = [...root.children].at(-1);
   if (text('H2').filter(value => value === 'Session index').length !== 1 ||
@@ -54,6 +56,9 @@ function completeTree(root) {
     footer?.tagName !== 'P' || footer.getAttribute('class') !== 'dim' ||
     !footer.textContent.startsWith('Result generated: ') ||
     !text('A').includes('Refresh') ||
+    statusLines.some(element => element.querySelectorAll('time').length !==
+      (element.textContent.includes('Last attempted: Not checked') ? 0 : 1) +
+      (element.textContent.includes('last complete check: No complete check yet') ? 0 : 1)) ||
     times.some(element => !element.getAttribute('datetime') ||
       !Number.isFinite(Date.parse(element.getAttribute('datetime'))))) return false;
   const shown = Number(data.shown);
@@ -63,7 +68,8 @@ function completeTree(root) {
     rows.length !== shown + 1 || cells.length !== shown * 7 ||
     headers.join('|') !== 'Source|Session ID|Project|Bytes|Modified|Verified|Status' ||
     cells.some((element, index) => !element.textContent.trim() ||
-      element.getAttribute('data-label') !== headers[index % 7]) ||
+      element.getAttribute('data-label') !== headers[index % 7] ||
+      ([4, 5].includes(index % 7) && element.querySelectorAll('time').length !== 1)) ||
     times.length < shown * 2 + 1)) return false;
   if (shown === 0 && data.countsComplete === 'true' &&
     !paragraphs.some(value => value.includes('No sessions found.'))) return false;

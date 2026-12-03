@@ -123,15 +123,23 @@ test('codex-source: real browser layout, no-JS, freshness, failures and version 
         const missingStatus = root.cloneNode(true); missingStatus.dataset.revision = '3';
         missingStatus.querySelector('div.sub p').remove();
         const missingStatusRejected = !guard.accept(current, response(missingStatus.outerHTML)) && root === acceptedRoot;
+        const missingRowTime = root.cloneNode(true); missingRowTime.dataset.revision = '3';
+        missingRowTime.querySelector('tbody [data-label="Modified"] time').remove();
+        const missingRowTimeRejected = !guard.accept(current, response(missingRowTime.outerHTML)) && root === acceptedRoot;
+        const missingStatusTime = root.cloneNode(true); missingStatusTime.dataset.revision = '3';
+        missingStatusTime.querySelector('div.sub p:last-child time').remove();
+        const missingStatusTimeRejected = !guard.accept(current, response(missingStatusTime.outerHTML)) && root === acceptedRoot;
         const unclosed = root.outerHTML.replace(/<\/section>$/, '');
         const unclosedRejected = !guard.accept(current, response(unclosed)) && root === acceptedRoot;
         const hostile = !guard.accept(current, response(original.replace('</section>', '<img src=x onerror="bad()"></section>')));
         return { oldRejected, restart, retired, rejected, incomplete, emptyCellRejected,
-          missingTimeRejected, missingFooterTimeRejected, missingStatusRejected, unclosedRejected, hostile, warning };
+          missingTimeRejected, missingFooterTimeRejected, missingStatusRejected,
+          missingRowTimeRejected, missingStatusTimeRejected, unclosedRejected, hostile, warning };
       });
       assert.deepEqual(versions, { oldRejected: true, restart: true, retired: true, rejected: true,
         incomplete: true, emptyCellRejected: true, missingTimeRejected: true,
         missingFooterTimeRejected: true, missingStatusRejected: true,
+        missingRowTimeRejected: true, missingStatusTimeRejected: true,
         unclosedRejected: true, hostile: true, warning: true });
       fs.readdirSync = (path, ...args) => { if (path === join(process.env.CODEX_HOME, 'sessions')) throw new Error('synthetic denied'); return originalReaddir(path, ...args); }; syncBuiltinESMExports();
       await until(async () => (await result(p).textContent()).includes('Unavailable: check access'), 'root unavailable'); assert.equal(await rows(p).count(), 1000);

@@ -40,6 +40,12 @@ function node(changes = {}, tagName = 'SECTION', children = null) {
   ].map(element => ({ attributes: [], getAttribute(name) {
     return this.attributes.find(attribute => attribute.name === name)?.value ?? null;
   }, ...element }));
+  for (const element of contents) {
+    if (element.tagName === 'TD' && ['Modified', 'Verified'].includes(element.getAttribute('data-label')))
+      element.querySelectorAll = () => [time];
+    if (element.tagName === 'P' && element.textContent?.startsWith('Last attempted:'))
+      element.querySelectorAll = () => [time, time];
+  }
   const footer = contents.find(element => element.tagName === 'P' &&
     element.textContent?.startsWith('Result generated:'));
   if (children === null) contents.at(-1).parentElement = footer;
@@ -211,6 +217,33 @@ test('AC-15: a footer without its own time preserves verified data', async () =>
   const children = partial.querySelectorAll('*').slice(0, -1);
   assert.equal(h.guard.accept(h.guard.capture(), response([node({ revision: '3' }, 'SECTION', children)])), false);
   assert.equal(h.root(), previous);
+});
+
+test('AC-15: each row and source status timestamp keeps its time element', async () => {
+  for (const label of ['Modified', 'Verified']) {
+    const h = await harness();
+    const previous = h.root();
+    const fragment = node({ revision: '3' });
+    const cell = fragment.querySelectorAll('*').find(element => element.tagName === 'TD' &&
+      element.getAttribute('data-label') === label);
+    cell.querySelectorAll = () => [];
+    assert.equal(h.guard.accept(h.guard.capture(), response([fragment])), false, label);
+    assert.equal(h.root(), previous);
+    assert.equal(h.warning(), true);
+  }
+  for (const missing of [0, 1]) {
+    const h = await harness();
+    const previous = h.root();
+    const fragment = node({ revision: '3' });
+    const status = fragment.querySelectorAll('*').find(element => element.tagName === 'P' &&
+      element.textContent?.startsWith('Last attempted:'));
+    const statusTimes = status.querySelectorAll('time');
+    status.querySelectorAll = () => statusTimes.slice(missing, missing + 1);
+    assert.equal(h.guard.accept(h.guard.capture(), response([fragment])), false,
+      missing === 0 ? 'Last attempted' : 'last complete check');
+    assert.equal(h.root(), previous);
+    assert.equal(h.warning(), true);
+  }
 });
 
 test('AC-04/AC-11: changing view starts a new request before an old request settles', async () => {
