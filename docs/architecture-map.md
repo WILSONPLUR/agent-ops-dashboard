@@ -70,7 +70,7 @@ C4Container
 | Browser refresh | `public/session-index.js:44`, `public/session-index.js:77` | Guards, один запит, 2 с після завершення, visibility, URL-навігація, transport warning |
 | Shell/theme/style | `views/layout.js`, `public/theme.js`, `public/style.css` | CSP, SSR-каркас, системна/явна тема, responsive таблиця, спільні токени |
 | Synthetic harness | `test/helpers.js`, `scripts/demo.mjs`, `fixtures/` | Обидва home задаються до імпорту застосунку; demo на 4180 |
-| Acceptance tools | `test/runtime-guard.js`, `test/oracle.js`, `test/session-index-browser.check.js`, `scripts/check-session-index.mjs` | Незалежні факти з диска, спостереження доступу, реальний Chrome, 30 повних load-відповідей |
+| Acceptance tools | `test/runtime-guard.js`, `test/oracle.js`, `test/session-index-browser.check.js`, `test/session-index-native-browser.check.js`, `scripts/check-session-index.mjs` | Незалежні факти з диска, спостереження доступу, реальний Chrome, native Safari hidden/return, 30 повних load-відповідей |
 
 ## Conventions
 

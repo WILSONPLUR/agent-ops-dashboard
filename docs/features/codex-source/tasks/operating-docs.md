@@ -9,8 +9,8 @@ files_hint: ["README.md", "docs/architecture-map.md", "docs/features/codex-sourc
 owner: "maintainer"
 estimate: "2h"
 context_budget: "M"
-status: "blocked"
-step: "dep T14 — native hidden browser acceptance unverified"
+status: "done"
+step: "COMMIT"
 ---
 
 # T16 — Оновити документацію запуску й докази перевірок
@@ -154,10 +154,10 @@ Internal — no API surface.
 
 ## Checklist
 
-- [ ] У `README.md` описати єдине джерело Codex для CLI/app, налаштування обох home, demo на обох синтетичних деревах, обмежений зріз формату, фільтр/ліміт/Refresh, no-JS і значення recently modified/stale.
-- [ ] У `docs/architecture-map.md` оновити фактичні модулі/контракти/SSR-fragment/polling після реалізації, зберігши map як опис коду, а не обіцянок. Джерела тільки read-only, CSP/loopback/одна залежність незмінні.
-- [ ] У `docs/features/codex-source/validation.md` зібрати точні результати T1/T13/T14/T15 та verify: команди, exit codes, Node/OS/browser, AC/NFR, p95 метод і 30 замірів, ≤5 секунд, hidden/race/privacy; невиконане не називати PASS.
-- [ ] Перевірити локальні посилання й відповідність README реальним командним входам без запуску npm start або читання особистих home. Додати лише синтетичні приклади; календарний дедлайн не встановлено рішенням власника 2026-12-02.
+- [x] У `README.md` описати єдине джерело Codex для CLI/app, налаштування обох home, demo на обох синтетичних деревах, обмежений зріз формату, фільтр/ліміт/Refresh, no-JS і значення recently modified/stale.
+- [x] У `docs/architecture-map.md` оновити фактичні модулі/контракти/SSR-fragment/polling після реалізації, зберігши map як опис коду, а не обіцянок. Джерела тільки read-only, CSP/loopback/одна залежність незмінні.
+- [x] У `docs/features/codex-source/validation.md` зібрати точні результати T1/T13/T14/T15 та verify: команди, exit codes, Node/OS/browser, AC/NFR, p95 метод і 30 замірів, ≤5 секунд, hidden/race/privacy; невиконане не називати PASS.
+- [x] Перевірити локальні посилання й відповідність README реальним командним входам без запуску npm start або читання особистих home. Додати лише синтетичні приклади; календарний дедлайн не встановлено рішенням власника 2026-12-02.
 
 ## Edge cases
 
@@ -170,8 +170,8 @@ Internal — no API surface.
 
 ## Definition of Done
 
-- [ ] README і architecture-map відповідають коду, локальні посилання коректні, validation.md містить фактичні роздільні докази unit/HTTP/browser/load/security без непідтверджених PASS; npm run verify проходить.
-- [ ] Усі наведені Hard Rules дотримано; код і коментарі англійською, ESM/named exports, синхронний node:fs, без нових залежностей.
-- [ ] Перед комітом виконано `npm run verify`; фактичний результат записано без підміни невиконаних browser/load/security перевірок. Окремих lint/vet команд у репозиторії немає.
+- [x] README і architecture-map відповідають коду, локальні посилання коректні, validation.md містить фактичні роздільні докази unit/HTTP/browser/load/security без непідтверджених PASS; npm run verify проходить.
+- [x] Усі наведені Hard Rules дотримано; код і коментарі англійською, ESM/named exports, синхронний node:fs, без нових залежностей.
+- [x] Перед комітом виконано `npm run verify`; фактичний результат записано без підміни невиконаних browser/load/security перевірок. Окремих lint/vet команд у репозиторії немає.
 
 Оцінка: 2 год; context_budget: M (96 непорожніх рядків від Why до кінця Acceptance criteria). Повні джерела потрібні лише при розбіжності; для коду спершу відкрити правила відповідної зони AGENTS.md.

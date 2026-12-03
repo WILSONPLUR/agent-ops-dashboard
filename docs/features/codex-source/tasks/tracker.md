@@ -22,6 +22,6 @@
 | T13 | [Перевірити приватність і матрицю файлових відмов наскрізно](./privacy-failure-acceptance.md) | tests | maintainer | 6h | T12 | done | COMMIT |
 | T14 | [Перевірити SCR-01 та свіжість у справжньому браузері](./browser-acceptance.md) | tests | maintainer | 8h | T12 | done | COMMIT |
 | T15 | [Виміряти повну відповідь на 1000 сесій двох джерел](./latency-acceptance.md) | tests | maintainer | 4h | T12 | done | COMMIT |
-| T16 | [Оновити документацію запуску й докази перевірок](./operating-docs.md) | docs | maintainer | 2h | T13, T14, T15 | blocked | GATE — operating docs pending |
+| T16 | [Оновити документацію запуску й докази перевірок](./operating-docs.md) | docs | maintainer | 2h | T13, T14, T15 | done | COMMIT |
 
 **Total:** 16 задач, 84 год ≈ 10.5 людино-днів; кожна ≤1 робочого дня.
