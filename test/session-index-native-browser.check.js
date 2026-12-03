@@ -47,47 +47,93 @@ try {
   sessionId = session.sessionId;
   await command('POST', `/session/${sessionId}/url`, { url: server.base + '/?source=claude&limit=50' });
   const target = await command('GET', `/session/${sessionId}/window`);
-  await execute(`window.__nativeProbe = { events: [], fetches: [], rowAt: null };
+  await execute(`window.__nativeProbe = { events: [], fetches: [], rowAt: null,
+      targetId: 'session-900', holdNext: false, release: null, pendingFetches: 0 };
     document.addEventListener('visibilitychange', () =>
       window.__nativeProbe.events.push({ state: document.visibilityState, at: performance.now() }));
     new MutationObserver(() => {
       if (window.__nativeProbe.rowAt === null &&
-        [...document.querySelectorAll('[data-label="Session ID"]')].some(cell => cell.textContent === 'session-900'))
+        [...document.querySelectorAll('[data-label="Session ID"]')].some(cell =>
+          cell.textContent === window.__nativeProbe.targetId))
         window.__nativeProbe.rowAt = performance.now();
     }).observe(document.body, { childList: true, subtree: true });
     const originalFetch = window.fetch.bind(window);
-    window.fetch = (...args) => { window.__nativeProbe.fetches.push({
-      state: document.visibilityState, at: performance.now() }); return originalFetch(...args); };
+    window.fetch = (...args) => {
+      const probe = window.__nativeProbe;
+      probe.fetches.push({ state: document.visibilityState, at: performance.now() });
+      if (probe.holdNext) {
+        probe.holdNext = false;
+        probe.pendingFetches++;
+        return new Promise(resolve => { probe.release = () => resolve(originalFetch(...args)); })
+          .finally(() => { probe.pendingFetches--; });
+      }
+      probe.pendingFetches++;
+      return originalFetch(...args).finally(() => { probe.pendingFetches--; });
+    };
     return document.visibilityState;`);
   const initial = await execute('return document.visibilityState');
   assert.equal(initial, 'visible', 'target page must initially be visible');
-  const created = await command('POST', `/session/${sessionId}/window/new`, { type: 'tab' });
-  await command('POST', `/session/${sessionId}/window`, { handle: created.handle });
-  await command('POST', `/session/${sessionId}/url`, { url: 'about:blank' });
-  await delay(3500);
-  const file = join(project, 'session-900.jsonl');
-  fs.writeFileSync(file, 'synthetic\n');
-  fs.utimesSync(file, Date.now() / 1000, Date.now() / 1000);
-  await command('POST', `/session/${sessionId}/window`, { handle: target });
-  const returnedAt = performance.now();
-  let appeared = false;
-  while (performance.now() - returnedAt < 5000) {
-    appeared = await execute(`return [...document.querySelectorAll('[data-label="Session ID"]')]
-      .some(cell => cell.textContent === 'session-900')`);
-    if (appeared) break;
-    await delay(50);
+  const traces = [];
+  for (const [index, activeAtHide] of [false, true].entries()) {
+    const targetId = `session-${900 + index}`;
+    await execute(`window.__nativeProbe.events = [];
+      window.__nativeProbe.fetches = [];
+      window.__nativeProbe.rowAt = null;
+      window.__nativeProbe.targetId = '${targetId}';
+      window.__nativeProbe.holdNext = ${activeAtHide};
+      window.__nativeProbe.release = null;`);
+    if (activeAtHide) {
+      const start = performance.now();
+      while (performance.now() - start < 5000) {
+        if (await execute('return window.__nativeProbe.release !== null')) break;
+        await delay(50);
+      }
+      assert.equal(await execute('return window.__nativeProbe.release !== null'), true,
+        'no active request before hiding');
+    } else {
+      const start = performance.now();
+      while (performance.now() - start < 5000 &&
+        await execute('return window.__nativeProbe.pendingFetches > 0')) await delay(50);
+      assert.equal(await execute('return window.__nativeProbe.pendingFetches'), 0,
+        'unexpected active request before the idle hidden case');
+    }
+    const created = await command('POST', `/session/${sessionId}/window/new`, { type: 'tab' });
+    await command('POST', `/session/${sessionId}/window`, { handle: created.handle });
+    await command('POST', `/session/${sessionId}/url`, { url: 'about:blank' });
+    const hiddenAt = performance.now();
+    await delay(10000);
+    const file = join(project, `${targetId}.jsonl`);
+    fs.writeFileSync(file, 'synthetic\n');
+    fs.utimesSync(file, Date.now() / 1000, Date.now() / 1000);
+    await command('POST', `/session/${sessionId}/window`, { handle: target });
+    const returnedAt = performance.now();
+    let appeared = false;
+    while (performance.now() - returnedAt < 5000) {
+      appeared = await execute(`return [...document.querySelectorAll('[data-label="Session ID"]')]
+        .some(cell => cell.textContent === '${targetId}')`);
+      if (appeared) break;
+      await delay(50);
+    }
+    const trace = await execute(`return { state: document.visibilityState,
+      events: window.__nativeProbe.events, fetches: window.__nativeProbe.fetches,
+      rowAt: window.__nativeProbe.rowAt }`);
+    assert.ok(trace.events.some(event => event.state === 'hidden'), 'no native hidden event');
+    const nativeHiddenAt = trace.events.find(event => event.state === 'hidden')?.at;
+    const visibleAt = trace.events.findLast(event => event.state === 'visible')?.at;
+    assert.ok(visibleAt !== undefined, 'no native visible return event');
+    assert.equal(trace.state, 'visible');
+    assert.ok(visibleAt - nativeHiddenAt >= 10000, 'native hidden phase was shorter than ten seconds');
+    assert.equal(trace.fetches.filter(call => call.state === 'hidden').length, 0,
+      'request started while hidden');
+    assert.equal(appeared, true, 'new session did not appear within five seconds of return');
+    assert.ok(trace.rowAt !== null && trace.rowAt - visibleAt <= 5000,
+      'browser event-to-row time exceeded five seconds');
+    assert.ok(performance.now() - hiddenAt >= 10000, 'hidden phase was shorter than ten seconds');
+    traces.push({ activeAtHide, events: trace.events, fetchesWhileHidden: 0,
+      returnToRowMs: trace.rowAt - visibleAt, sessionAppeared: appeared });
+    if (activeAtHide) await execute('window.__nativeProbe.release()');
   }
-  const trace = await execute('return { state: document.visibilityState, ...window.__nativeProbe }');
-  assert.ok(trace.events.some(event => event.state === 'hidden'), 'no native hidden event');
-  const visibleAt = trace.events.findLast(event => event.state === 'visible')?.at;
-  assert.ok(visibleAt !== undefined, 'no native visible return event');
-  assert.equal(trace.state, 'visible');
-  assert.equal(trace.fetches.filter(call => call.state === 'hidden').length, 0, 'request started while hidden');
-  assert.equal(appeared, true, 'new session did not appear within five seconds of return');
-  assert.ok(trace.rowAt !== null && trace.rowAt - visibleAt <= 5000,
-    'browser event-to-row time exceeded five seconds');
-  console.log(JSON.stringify({ events: trace.events, fetchesWhileHidden: 0,
-    returnToRowMs: trace.rowAt - visibleAt, sessionAppeared: appeared }));
+  console.log(JSON.stringify(traces));
 } finally {
   if (sessionId) { try { await command('DELETE', `/session/${sessionId}`); } catch { /* Close best effort. */ } }
   if (driver) driver.kill('SIGTERM');
