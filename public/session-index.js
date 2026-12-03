@@ -14,7 +14,8 @@ function metadata(root) {
   if (!selections.has(d.selection) || d.invalidSource !== 'false' ||
     !['true', 'false'].includes(d.invalidLimit) || !['true', 'false'].includes(d.countsComplete) ||
     !integer(d.limit, 1) || Number(d.limit) > 1000 || !integer(d.revision, 1) ||
-    !integer(d.generatedAtMs) || !d.runId || !/^[a-zA-Z0-9-]{1,128}$/.test(d.runId) ||
+    !integer(d.generatedAtMs) || Number(d.generatedAtMs) > 8640000000000000 ||
+    !d.runId || !/^[a-zA-Z0-9-]{1,128}$/.test(d.runId) ||
     !integer(d.total) || !integer(d.shown) || Number(d.shown) > Number(d.total) ||
     Number(d.shown) > Number(d.limit)) return null;
   return { selection: d.selection, limit: Number(d.limit), runId: d.runId, revision: Number(d.revision) };
@@ -35,23 +36,40 @@ function safeTree(root) {
 function completeTree(root) {
   const elements = [...root.querySelectorAll('*')];
   const text = tag => elements.filter(element => element.tagName === tag).map(element => element.textContent ?? '');
+  const rows = elements.filter(element => element.tagName === 'TR');
+  const cells = elements.filter(element => element.tagName === 'TD');
+  const headers = text('TH');
+  const times = elements.filter(element => element.tagName === 'TIME');
+  const paragraphs = text('P');
   const data = root.dataset;
-  if (!text('H2').includes('Session index') ||
-    !text('P').some(value => value.includes(`Found: ${data.total}; shown: ${data.shown}.`)) ||
-    !text('STRONG').some(value => value.startsWith('Claude Code (claude):')) ||
-    !text('STRONG').some(value => value.startsWith('Codex (codex):')) ||
-    !text('A').includes('Refresh')) return false;
+  if (text('H2').filter(value => value === 'Session index').length !== 1 ||
+    !paragraphs.some(value => value.includes(`Found: ${data.total}; shown: ${data.shown}.`)) ||
+    text('STRONG').filter(value => value.startsWith('Claude Code (claude):')).length !== 1 ||
+    text('STRONG').filter(value => value.startsWith('Codex (codex):')).length !== 1 ||
+    ['Complete:', 'Skipped files:', 'Last attempted:'].some(prefix =>
+      paragraphs.filter(value => value.startsWith(prefix)).length !== 2) ||
+    !paragraphs.some(value => value.startsWith('Codex project, bytes and modified time')) ||
+    !paragraphs.some(value => value.startsWith('Recently modified means')) ||
+    !paragraphs.some(value => value.startsWith('Result generated: ')) ||
+    !text('A').includes('Refresh') ||
+    times.some(element => !element.getAttribute('datetime') ||
+      !Number.isFinite(Date.parse(element.getAttribute('datetime'))))) return false;
   const shown = Number(data.shown);
-  if (shown > 0 && (!elements.some(element => element.tagName === 'TABLE') ||
-    elements.filter(element => element.tagName === 'TD').length !== shown * 7)) return false;
+  if (!times.some(element => element.getAttribute('datetime') === new Date(Number(data.generatedAtMs)).toISOString())) return false;
+  if (shown > 0 && (elements.filter(element => element.tagName === 'TABLE').length !== 1 ||
+    rows.length !== shown + 1 || cells.length !== shown * 7 ||
+    headers.join('|') !== 'Source|Session ID|Project|Bytes|Modified|Verified|Status' ||
+    cells.some((element, index) => !element.textContent.trim() ||
+      element.getAttribute('data-label') !== headers[index % 7]) ||
+    times.length < shown * 2 + 1)) return false;
   if (shown === 0 && data.countsComplete === 'true' &&
-    !text('P').some(value => value.includes('No sessions found.'))) return false;
+    !paragraphs.some(value => value.includes('No sessions found.'))) return false;
   return true;
 }
 
 // Parse in a template's inert document; no node enters the live DOM until its full tree is validated.
 export function parseFragment(html, document) {
-  if (/<\s*(?:!doctype|html|head|body)\b/i.test(html)) return [];
+  if (/<\s*(?:!doctype|html|head|body)\b/i.test(html) || !/<\/section\s*>\s*$/i.test(html)) return [];
   const template = document.createElement('template');
   template.innerHTML = html;
   if ([...template.content.childNodes].some(n => n.nodeType !== 1 && (n.nodeType !== 3 || n.textContent.trim()))) return [];
@@ -136,7 +154,7 @@ export function createRefreshLoop({ guard, visible, fetchResult, setTimer = setT
     start: schedule,
     stop() { stopped = true; cancelTimer(); cancelActive(); },
     visibilityChanged() { cancelTimer(); cancelActive(); if (eligible()) void request(); },
-    setView(selection, limit) { guard.setView(selection, limit); cancelTimer(); if (eligible()) void request(); },
+    setView(selection, limit) { guard.setView(selection, limit); cancelTimer(); cancelActive(); if (eligible()) void request(); },
   };
 }
 

@@ -111,10 +111,24 @@ test('codex-source: real browser layout, no-JS, freshness, failures and version 
         const lower = restarted.cloneNode(true); lower.dataset.revision = '0'; const rejected = !guard.accept(current, response(lower.outerHTML));
         const blank = restarted.cloneNode(false); blank.dataset.revision = '2';
         const incomplete = !guard.accept(current, response(blank.outerHTML)) && root === acceptedRoot;
+        const emptyCell = root.cloneNode(true); emptyCell.dataset.revision = '3';
+        emptyCell.querySelector('tbody td').textContent = '';
+        const emptyCellRejected = !guard.accept(current, response(emptyCell.outerHTML)) && root === acceptedRoot;
+        const missingTime = root.cloneNode(true); missingTime.dataset.revision = '3';
+        missingTime.querySelector('p.dim:last-child').remove();
+        const missingTimeRejected = !guard.accept(current, response(missingTime.outerHTML)) && root === acceptedRoot;
+        const missingStatus = root.cloneNode(true); missingStatus.dataset.revision = '3';
+        missingStatus.querySelector('div.sub p').remove();
+        const missingStatusRejected = !guard.accept(current, response(missingStatus.outerHTML)) && root === acceptedRoot;
+        const unclosed = root.outerHTML.replace(/<\/section>$/, '');
+        const unclosedRejected = !guard.accept(current, response(unclosed)) && root === acceptedRoot;
         const hostile = !guard.accept(current, response(original.replace('</section>', '<img src=x onerror="bad()"></section>')));
-        return { oldRejected, restart, retired, rejected, incomplete, hostile, warning };
+        return { oldRejected, restart, retired, rejected, incomplete, emptyCellRejected,
+          missingTimeRejected, missingStatusRejected, unclosedRejected, hostile, warning };
       });
-      assert.deepEqual(versions, { oldRejected: true, restart: true, retired: true, rejected: true, incomplete: true, hostile: true, warning: true });
+      assert.deepEqual(versions, { oldRejected: true, restart: true, retired: true, rejected: true,
+        incomplete: true, emptyCellRejected: true, missingTimeRejected: true, missingStatusRejected: true,
+        unclosedRejected: true, hostile: true, warning: true });
       fs.readdirSync = (path, ...args) => { if (path === join(process.env.CODEX_HOME, 'sessions')) throw new Error('synthetic denied'); return originalReaddir(path, ...args); }; syncBuiltinESMExports();
       await until(async () => (await result(p).textContent()).includes('Unavailable: check access'), 'root unavailable'); assert.equal(await rows(p).count(), 1000);
       fs.readdirSync = originalReaddir; syncBuiltinESMExports();
@@ -140,6 +154,9 @@ test('codex-source: real browser layout, no-JS, freshness, failures and version 
       await p.getByLabel('Source', { exact: true }).selectOption('all');
       await p.getByRole('button', { name: 'Show', exact: true }).click();
       const oldRevision = oldHtml.match(/data-revision="([^"]+)"/)[1];
+      await until(async () => await result(p).getAttribute('data-selection') === 'all' &&
+        Number(await result(p).getAttribute('data-revision')) > Number(oldRevision),
+      'view switch with held request');
       held();
       await until(async () => await result(p).getAttribute('data-selection') === 'all' &&
         Number(await result(p).getAttribute('data-revision')) > Number(oldRevision) && await rows(p).count() === 7, 'A-B-A delayed response');
