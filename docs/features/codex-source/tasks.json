@@ -338,7 +338,7 @@
         "test/session-index-browser.check.js"
       ],
       "file": "docs/features/codex-source/tasks/browser-acceptance.md",
-      "status": "blocked"
+      "status": "done"
     },
     {
       "id": "T15",
