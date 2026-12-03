@@ -13,8 +13,8 @@ frontend: "server-rendered HTML + vanilla CSS + JavaScript"
 
 # Architecture map — agent-ops-dashboard
 
-Карта описує runtime після реалізації `codex-source` на `36618d2`. Фіча ще не прийнята:
-нативний hidden-сценарій T14 не підтверджено; [докази й обмеження](features/codex-source/validation.md).
+Карта описує runtime після реалізації `codex-source`. Native hidden-сценарій T14
+підтверджено в Safari; [докази й обмеження](features/codex-source/validation.md).
 Стан реалізації відокремлено від статусу випуску в [roadmap](roadmap.md).
 
 ## Stack
@@ -123,7 +123,8 @@ runId/revision; попередній runId після restart більше не 
 - Symlink/reparse або неперевірена ідентичність відкритого файла дають відмову. Реальні OS-перевірки виконано локально на macOS; CI інших ОС у цьому запуску не виконано.
 - Усі обходи синхронні, кожен допустимий GET перевіряє обидва джерела. Затримка одного може затримати відповідь загалом; знімок не є атомарним станом файлової системи.
 - Recently modified — давність журналу, без тверджень про активність/очікування/завершення агента. SSE/WebSocket/filesystem watch немає.
-- T14 native hidden залишається непідтвердженим; unit-перевірка керованої видимості не заміняє браузерний acceptance. T16 заблоковано цим доказом.
+- T14 native hidden/return перевірено у двох 10-секундних сценаріях Safari WebDriver;
+  окремий сценарій не входить до `npm run verify` і потребує ввімкненої Safari remote automation.
 - Стара карта `views/AGENTS.md` відстає від окремого renderer. Допоміжні dark-only токени та sparkline 160px проти канону 120×22 — попередній дизайн-борг, цією фічею не змінений.
 - Навчальні `lessons/` й архівні `examples/` призначені людині; вони не є джерелом реалізації.
 
