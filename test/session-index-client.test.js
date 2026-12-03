@@ -17,6 +17,7 @@ function node(changes = {}, tagName = 'SECTION', children = null) {
     { tagName: 'P', textContent: 'Complete: true; known sessions: 2; stale sessions: 0.' },
     { tagName: 'P', textContent: 'Skipped files: 0; Inaccessible directories: 0.' },
     { tagName: 'P', textContent: 'Last attempted: 1970-01-01 00:00:01.000 UTC; last complete check: 1970-01-01 00:00:01.000 UTC.' },
+    time,
     { tagName: 'STRONG', textContent: 'Codex (codex): Available' },
     { tagName: 'P', textContent: 'Complete: true; known sessions: 2; stale sessions: 0.' },
     { tagName: 'P', textContent: 'Skipped files: 0; Inaccessible directories: 0.' },
@@ -33,13 +34,21 @@ function node(changes = {}, tagName = 'SECTION', children = null) {
         time, time,
       ]).flat()]
       : [{ tagName: 'P', textContent: 'No sessions found.' }]),
-    { tagName: 'P', textContent: 'Result generated: 1970-01-01 00:00:01.000 UTC' },
+    { tagName: 'P', textContent: 'Result generated: 1970-01-01 00:00:01.000 UTC',
+      attributes: [{ name: 'class', value: 'dim' }] },
     time,
   ].map(element => ({ attributes: [], getAttribute(name) {
     return this.attributes.find(attribute => attribute.name === name)?.value ?? null;
   }, ...element }));
+  const footer = contents.find(element => element.tagName === 'P' &&
+    element.textContent?.startsWith('Result generated:'));
+  if (children === null) contents.at(-1).parentElement = footer;
+  if (footer) footer.querySelector = selector => selector === 'time' ?
+    contents.find(element => element.tagName === 'TIME' &&
+      element.parentElement?.textContent?.startsWith('Result generated:')) ?? null : null;
   return { tagName, id: 'session-index-result', dataset,
-    attributes: [], querySelectorAll: () => contents };
+    attributes: [], children: contents.filter(element => !element.parentElement),
+    querySelectorAll: () => contents };
 }
 async function harness() {
   const { createFragmentGuard } = await import('../public/session-index.js');
@@ -193,6 +202,15 @@ test('AC-15: a fragment missing source diagnostics preserves verified data', asy
   assert.equal(h.guard.accept(h.guard.capture(), response([node({ revision: '3' }, 'SECTION', children)])), false);
   assert.equal(h.root(), previous);
   assert.equal(h.warning(), true);
+});
+
+test('AC-15: a footer without its own time preserves verified data', async () => {
+  const h = await harness();
+  const previous = h.root();
+  const partial = node({ revision: '3' });
+  const children = partial.querySelectorAll('*').slice(0, -1);
+  assert.equal(h.guard.accept(h.guard.capture(), response([node({ revision: '3' }, 'SECTION', children)])), false);
+  assert.equal(h.root(), previous);
 });
 
 test('AC-04/AC-11: changing view starts a new request before an old request settles', async () => {

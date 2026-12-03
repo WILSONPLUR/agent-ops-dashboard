@@ -42,6 +42,7 @@ function completeTree(root) {
   const times = elements.filter(element => element.tagName === 'TIME');
   const paragraphs = text('P');
   const data = root.dataset;
+  const footer = [...root.children].at(-1);
   if (text('H2').filter(value => value === 'Session index').length !== 1 ||
     !paragraphs.some(value => value.includes(`Found: ${data.total}; shown: ${data.shown}.`)) ||
     text('STRONG').filter(value => value.startsWith('Claude Code (claude):')).length !== 1 ||
@@ -50,12 +51,14 @@ function completeTree(root) {
       paragraphs.filter(value => value.startsWith(prefix)).length !== 2) ||
     !paragraphs.some(value => value.startsWith('Codex project, bytes and modified time')) ||
     !paragraphs.some(value => value.startsWith('Recently modified means')) ||
-    !paragraphs.some(value => value.startsWith('Result generated: ')) ||
+    footer?.tagName !== 'P' || footer.getAttribute('class') !== 'dim' ||
+    !footer.textContent.startsWith('Result generated: ') ||
     !text('A').includes('Refresh') ||
     times.some(element => !element.getAttribute('datetime') ||
       !Number.isFinite(Date.parse(element.getAttribute('datetime'))))) return false;
   const shown = Number(data.shown);
-  if (!times.some(element => element.getAttribute('datetime') === new Date(Number(data.generatedAtMs)).toISOString())) return false;
+  if (footer.querySelector('time')?.getAttribute('datetime') !==
+    new Date(Number(data.generatedAtMs)).toISOString()) return false;
   if (shown > 0 && (elements.filter(element => element.tagName === 'TABLE').length !== 1 ||
     rows.length !== shown + 1 || cells.length !== shown * 7 ||
     headers.join('|') !== 'Source|Session ID|Project|Bytes|Modified|Verified|Status' ||
