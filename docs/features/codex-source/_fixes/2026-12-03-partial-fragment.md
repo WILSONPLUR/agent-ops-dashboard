@@ -15,11 +15,11 @@ recurrence_of: _fixes/2026-12-03-incomplete-fragment.md
 
 ## Root cause
 
-`completeTree()` у `public/session-index.js` перевіряв наявність підсумку, двох назв джерел і кількість `<td>`, але не значення клітинок, діагностику джерел, заголовки таблиці й завершальний час. Попередній тест закріпив лише повністю порожній `<section>`, тому частково обрізаний фрагмент лишився непоміченим. HTML parser міг автоматично закрити незавершений корінь.
+`completeTree()` у `public/session-index.js` перевіряв наявність підсумку, двох назв джерел і кількість `<td>`, але не значення клітинок, діагностику джерел, заголовки таблиці й завершальний час. Попередній тест закріпив лише повністю порожній `<section>`, тому частково обрізаний фрагмент лишився непоміченим. HTML parser міг автоматично закрити незавершений корінь; час в іншому місці блока міг помилково задовольнити перевірку завершального часу.
 
 ## The pinning test
 
-Unit: `AC-15: a fragment with empty row cells or no result time preserves verified data` і `AC-15: a fragment missing source diagnostics preserves verified data` у `test/session-index-client.test.js`. Перші запуски RED на твердженні відхилення: `Expected values to be strictly equal: true !== false`. Оновлений `test/session-index-browser.check.js` перевіряє порожню клітинку, відсутній час, пропущену діагностику й незакритий корінь у справжньому DOM; усі зберігають перевірений блок.
+Unit: `AC-15: a fragment with empty row cells or no result time preserves verified data`, `AC-15: a fragment missing source diagnostics preserves verified data` і `AC-15: a footer without its own time preserves verified data` у `test/session-index-client.test.js`. Кожен новий варіант дав GOOD RED на твердженні відхилення: `Expected values to be strictly equal: true !== false`. Оновлений `test/session-index-browser.check.js` перевіряє порожню клітинку, відсутній завершальний абзац або лише його `<time>`, пропущену діагностику й незакритий корінь у справжньому DOM; усі зберігають перевірений блок.
 
 ## Spec patch
 
