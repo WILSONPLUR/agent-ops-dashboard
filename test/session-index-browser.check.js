@@ -107,11 +107,14 @@ test('codex-source: real browser layout, no-JS, freshness, failures and version 
         const original = root.outerHTML; const oldRejected = !guard.accept(old, response(original)); const current = guard.capture();
         const restarted = root.cloneNode(true); restarted.dataset.runId = 'restart'; restarted.dataset.revision = '1';
         const restart = guard.accept(current, response(restarted.outerHTML)); const retired = !guard.accept(current, response(original));
+        const acceptedRoot = root;
         const lower = restarted.cloneNode(true); lower.dataset.revision = '0'; const rejected = !guard.accept(current, response(lower.outerHTML));
+        const blank = restarted.cloneNode(false); blank.dataset.revision = '2';
+        const incomplete = !guard.accept(current, response(blank.outerHTML)) && root === acceptedRoot;
         const hostile = !guard.accept(current, response(original.replace('</section>', '<img src=x onerror="bad()"></section>')));
-        return { oldRejected, restart, retired, rejected, hostile, warning };
+        return { oldRejected, restart, retired, rejected, incomplete, hostile, warning };
       });
-      assert.deepEqual(versions, { oldRejected: true, restart: true, retired: true, rejected: true, hostile: true, warning: true });
+      assert.deepEqual(versions, { oldRejected: true, restart: true, retired: true, rejected: true, incomplete: true, hostile: true, warning: true });
       fs.readdirSync = (path, ...args) => { if (path === join(process.env.CODEX_HOME, 'sessions')) throw new Error('synthetic denied'); return originalReaddir(path, ...args); }; syncBuiltinESMExports();
       await until(async () => (await result(p).textContent()).includes('Unavailable: check access'), 'root unavailable'); assert.equal(await rows(p).count(), 1000);
       fs.readdirSync = originalReaddir; syncBuiltinESMExports();
@@ -140,11 +143,40 @@ test('codex-source: real browser layout, no-JS, freshness, failures and version 
       held();
       await until(async () => await result(p).getAttribute('data-selection') === 'all' &&
         Number(await result(p).getAttribute('data-revision')) > Number(oldRevision) && await rows(p).count() === 7, 'A-B-A delayed response');
+      let releaseHeld;
+      let requestHeld = false;
+      await p.route('**/fragments/**', async route => {
+        requestHeld = true;
+        await new Promise(resolve => { releaseHeld = resolve; });
+        try { await route.continue(); } catch { /* The browser may abort the retired request. */ }
+      }, { times: 1 });
+      await until(async () => requestHeld, 'hold pre-return request');
+      const beforeReturn = Number(await result(p).getAttribute('data-revision'));
+      await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await until(async () => Number(await result(p).getAttribute('data-revision')) > beforeReturn, 'return event with held request');
+      releaseHeld();
+      await p.getByLabel('Rows', { exact: true }).fill('1000');
+      await p.getByRole('button', { name: 'Show', exact: true }).click();
+      const recentFile = journal('claude', 910);
+      const oldFile = journal('claude', 911);
+      const futureFile = journal('claude', 912);
+      const nowSeconds = Date.now() / 1000;
+      fs.utimesSync(recentFile, nowSeconds - 30, nowSeconds - 30);
+      fs.utimesSync(oldFile, nowSeconds - 61, nowSeconds - 61);
+      fs.utimesSync(futureFile, nowSeconds + 30, nowSeconds + 30);
+      await until(async () => (await ids(p)).includes('session-910') && (await ids(p)).includes('session-911') &&
+        (await ids(p)).includes('session-912'), 'recent and future journals');
+      const status = async id => rows(p).filter({ hasText: id }).locator('[data-label="Status"]').textContent();
+      assert.match(await status('session-910'), /Recently modified/);
+      assert.doesNotMatch(await status('session-911'), /Recently modified/);
+      assert.doesNotMatch(await status('session-912'), /Recently modified/);
+      fs.utimesSync(recentFile, nowSeconds - 61, nowSeconds - 61);
+      await until(async () => !(await status('session-910')).includes('Recently modified'), 'recent marker expires');
       await p.screenshot({ path: join(home, 'acceptance.png'), fullPage: false });
     } finally { await ctx.close(); }
     assert.deepEqual(faults, []); assert.deepEqual(external, []);
     console.log(JSON.stringify({ environment: { cpu: cpus()[0]?.model, os: `${type()} ${release()}`, arch: arch(), node: process.version }, browser: browser.version(), matrix, timings, versionGuards: true,
-      hiddenAcceptance: 'NOT VERIFIED: isolated Chrome reports visible for background/minimized pages', externalRequests: external.length, pageErrors: faults.length }));
+      hiddenAcceptance: 'NOT VERIFIED: isolated Chrome reports visible for background/minimized pages; held-request return event checked separately', externalRequests: external.length, pageErrors: faults.length }));
   } finally {
     fs.readdirSync = originalReaddir; syncBuiltinESMExports();
     if (browser) await browser.close(); if (srv) await srv.close();

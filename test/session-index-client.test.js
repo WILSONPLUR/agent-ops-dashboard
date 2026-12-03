@@ -5,9 +5,20 @@ const attributes = {
   selection: 'all', invalidSource: 'false', limit: '50', invalidLimit: 'false',
   total: '2', shown: '2', countsComplete: 'true', runId: 'run-a', revision: '2', generatedAtMs: '1000',
 };
-function node(changes = {}, tagName = 'SECTION', children = []) {
-  return { tagName, id: 'session-index-result', dataset: { ...attributes, ...changes },
-    attributes: [], querySelectorAll: () => children };
+function node(changes = {}, tagName = 'SECTION', children = null) {
+  const dataset = { ...attributes, ...changes };
+  const contents = children ?? [
+    { tagName: 'H2', textContent: 'Session index' },
+    { tagName: 'P', textContent: `Found: ${dataset.total}; shown: ${dataset.shown}.` },
+    { tagName: 'STRONG', textContent: 'Claude Code (claude): Available' },
+    { tagName: 'STRONG', textContent: 'Codex (codex): Available' },
+    { tagName: 'A', textContent: 'Refresh' },
+    ...(Number(dataset.shown) > 0 ? [{ tagName: 'TABLE' },
+      ...Array.from({ length: Number(dataset.shown) * 7 }, () => ({ tagName: 'TD' }))]
+      : [{ tagName: 'P', textContent: 'No sessions found.' }]),
+  ].map(element => ({ attributes: [], ...element }));
+  return { tagName, id: 'session-index-result', dataset,
+    attributes: [], querySelectorAll: () => contents };
 }
 async function harness() {
   const { createFragmentGuard } = await import('../public/session-index.js');
@@ -36,8 +47,7 @@ test('refresh loop serializes requests, pauses hidden tabs and retries after com
   await tick();
   assert.equal(calls, 1);
   assert.equal(timer, undefined);
-  visible = false; loop.visibilityChanged();
-  visible = true; loop.visibilityChanged(); loop.visibilityChanged();
+  loop.setView('all', 50);
   assert.equal(calls, 1);
   finish(response([node({ revision: '3' })]));
   await new Promise(resolve => setImmediate(resolve));
@@ -45,7 +55,7 @@ test('refresh loop serializes requests, pauses hidden tabs and retries after com
   visible = false; loop.visibilityChanged();
   finish({ status: 500 });
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(h.warning(), true);
+  assert.equal(h.warning(), false);
   assert.equal(timer, undefined);
   visible = true; loop.visibilityChanged();
   assert.equal(calls, 3);
@@ -100,4 +110,39 @@ test('invalid current fragments preserve the entire block and time; success clea
   h.guard.setView('codex', 50);
   h.guard.fail(captured);
   assert.equal(h.warning(), false);
+});
+
+test('AC-10: returning to a visible tab starts a fresh request while the old one is held', async () => {
+  const { createRefreshLoop } = await import('../public/session-index.js');
+  const h = await harness();
+  let visible = true;
+  const pending = [];
+  const loop = createRefreshLoop({ guard: h.guard, visible: () => visible,
+    setTimer() { return 1; }, clearTimer() {},
+    fetchResult(_view, signal) {
+      return new Promise(resolve => pending.push({ resolve, signal }));
+    },
+  });
+  loop.visibilityChanged();
+  assert.equal(pending.length, 1);
+  visible = false; loop.visibilityChanged();
+  assert.equal(pending[0].signal.aborted, true);
+  visible = true; loop.visibilityChanged();
+  assert.equal(pending.length, 2, 'return must not wait for the held request');
+  pending[1].resolve(response([node({ revision: '4' })]));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.root().dataset.revision, '4');
+  pending[0].resolve(response([node({ revision: '3' })]));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.root().dataset.revision, '4', 'late pre-hide response must not replace the fresh result');
+  loop.stop();
+});
+
+test('AC-15: metadata-correct but empty fragment preserves the verified result', async () => {
+  const h = await harness();
+  const previous = h.root();
+  const captured = h.guard.capture();
+  assert.equal(h.guard.accept(captured, response([node({ revision: '3' }, 'SECTION', [])])), false);
+  assert.equal(h.root(), previous);
+  assert.equal(h.warning(), true);
 });

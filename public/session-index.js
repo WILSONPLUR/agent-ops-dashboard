@@ -32,6 +32,23 @@ function safeTree(root) {
   return true;
 }
 
+function completeTree(root) {
+  const elements = [...root.querySelectorAll('*')];
+  const text = tag => elements.filter(element => element.tagName === tag).map(element => element.textContent ?? '');
+  const data = root.dataset;
+  if (!text('H2').includes('Session index') ||
+    !text('P').some(value => value.includes(`Found: ${data.total}; shown: ${data.shown}.`)) ||
+    !text('STRONG').some(value => value.startsWith('Claude Code (claude):')) ||
+    !text('STRONG').some(value => value.startsWith('Codex (codex):')) ||
+    !text('A').includes('Refresh')) return false;
+  const shown = Number(data.shown);
+  if (shown > 0 && (!elements.some(element => element.tagName === 'TABLE') ||
+    elements.filter(element => element.tagName === 'TD').length !== shown * 7)) return false;
+  if (shown === 0 && data.countsComplete === 'true' &&
+    !text('P').some(value => value.includes('No sessions found.'))) return false;
+  return true;
+}
+
 // Parse in a template's inert document; no node enters the live DOM until its full tree is validated.
 export function parseFragment(html, document) {
   if (/<\s*(?:!doctype|html|head|body)\b/i.test(html)) return [];
@@ -62,7 +79,7 @@ export function createFragmentGuard({ getRoot, replaceRoot, setWarning, parse })
       let roots;
       try { roots = parse(response.html); } catch { return fail(captured); }
       const next = roots.length === 1 ? metadata(roots[0]) : null;
-      if (!next || !safeTree(roots[0])) return fail(captured);
+      if (!next || !safeTree(roots[0]) || !completeTree(roots[0])) return fail(captured);
       if (next.selection !== view.selection || next.limit !== view.limit || retired.has(next.runId) ||
         (accepted?.runId === next.runId && next.revision < accepted.revision)) return false;
       if (accepted && accepted.runId !== next.runId) retired.add(accepted.runId);
@@ -76,7 +93,7 @@ export function createFragmentGuard({ getRoot, replaceRoot, setWarning, parse })
 
 export function createRefreshLoop({ guard, visible, fetchResult, setTimer = setTimeout, clearTimer = clearTimeout }) {
   let timer = null;
-  let active = false;
+  let active = null;
   let immediate = false;
   let stopped = false;
   function cancelTimer() {
@@ -92,21 +109,33 @@ export function createRefreshLoop({ guard, visible, fetchResult, setTimer = setT
     cancelTimer();
     if (!eligible()) return;
     if (active) { immediate = true; return; }
-    active = true;
+    const controller = new AbortController();
+    active = controller;
     immediate = false;
     const captured = guard.capture();
-    try { guard.accept(captured, await fetchResult(captured)); }
-    catch { guard.fail(captured); }
+    try {
+      const result = await fetchResult(captured, controller.signal);
+      if (active === controller) guard.accept(captured, result);
+    } catch { if (active === controller) guard.fail(captured); }
     finally {
-      active = false;
-      if (immediate && eligible()) void request();
-      else schedule();
+      if (active === controller) {
+        active = null;
+        if (immediate && eligible()) void request();
+        else schedule();
+      }
+    }
+  }
+  function cancelActive() {
+    if (active) {
+      const controller = active;
+      active = null;
+      controller.abort();
     }
   }
   return {
     start: schedule,
-    stop() { stopped = true; cancelTimer(); },
-    visibilityChanged() { cancelTimer(); if (eligible()) void request(); },
+    stop() { stopped = true; cancelTimer(); cancelActive(); },
+    visibilityChanged() { cancelTimer(); cancelActive(); if (eligible()) void request(); },
     setView(selection, limit) { guard.setView(selection, limit); cancelTimer(); if (eligible()) void request(); },
   };
 }
@@ -129,8 +158,10 @@ export function startSessionIndex(document, window) {
     parse: html => parseFragment(html, document),
   });
   const loop = createRefreshLoop({ guard, visible: () => document.visibilityState === 'visible',
-    async fetchResult(view) {
+    async fetchResult(view, signal) {
       const controller = new AbortController();
+      const abort = () => controller.abort();
+      signal.addEventListener('abort', abort, { once: true });
       const timeout = setTimeout(() => controller.abort(), 10000);
       try {
         const query = new URLSearchParams(window.location.search);
@@ -138,7 +169,7 @@ export function startSessionIndex(document, window) {
           cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal: controller.signal,
         });
         return { status: response.status, contentType: response.headers.get('content-type'), html: await response.text() };
-      } finally { clearTimeout(timeout); }
+      } finally { clearTimeout(timeout); signal.removeEventListener('abort', abort); }
     },
   });
   function navigate(url) {
