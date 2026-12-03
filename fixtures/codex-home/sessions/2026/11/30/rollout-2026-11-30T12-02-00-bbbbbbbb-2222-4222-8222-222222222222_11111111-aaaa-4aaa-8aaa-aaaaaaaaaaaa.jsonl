@@ -1,0 +1,2 @@
+{"timestamp":"2026-11-30T12:02:00.000Z","type":"session_meta","payload":{"id":"bbbbbbbb-2222-4222-8222-222222222222","cwd":"/demo/codex/app-newer","source":{"custom":"synthetic-app"}}}
+{"type":"event_msg","payload":{"message":"SYNTHETIC_PRIVATE_ALTERNATE"}}

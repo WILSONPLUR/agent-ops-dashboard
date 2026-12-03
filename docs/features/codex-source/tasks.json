@@ -1,0 +1,390 @@
+{
+  "slug": "codex-source",
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Перевірити безпечний файловий доступ до реалізації",
+      "layer": "docs",
+      "deps": [],
+      "acs": [
+        "AC-14",
+        "AC-16",
+        "AC-17"
+      ],
+      "dod": "Звіт security-review.md містить висновок, послідовність перевірок до читання, матрицю Linux/macOS/Windows і нуль невирішених блокерів приватності.",
+      "files_hint": [
+        "docs/features/codex-source/security-review.md"
+      ],
+      "file": "docs/features/codex-source/tasks/security-preflight.md",
+      "status": "done"
+    },
+    {
+      "id": "T2",
+      "title": "Ізолювати обидві синтетичні домашні теки",
+      "layer": "wiring",
+      "deps": [
+        "T1"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-17"
+      ],
+      "dod": "test/synthetic-homes.test.js і test/demo.test.js доводять налаштування обох fixture home до імпорту й відтворювані mtime; npm run verify проходить.",
+      "files_hint": [
+        "test/helpers.js",
+        "scripts/demo.mjs",
+        "scripts/pin-fixture-mtimes.mjs",
+        "fixtures/codex-home/",
+        "test/demo.test.js",
+        "test/synthetic-homes.test.js"
+      ],
+      "file": "docs/features/codex-source/tasks/synthetic-homes.md",
+      "status": "done"
+    },
+    {
+      "id": "T3",
+      "title": "Додати спільний звіт реєстру й адаптера Claude",
+      "layer": "infra",
+      "deps": [
+        "T2"
+      ],
+      "acs": [
+        "AC-03",
+        "AC-12",
+        "AC-13",
+        "AC-14"
+      ],
+      "dod": "test/sources.test.js і test/claude-sessions.test.js підтверджують спільний звіт, незалежні лічильники та нуль читань Claude JSONL; npm run verify проходить.",
+      "files_hint": [
+        "lib/sources.js",
+        "lib/claude/index.js",
+        "lib/claude/sessions.js",
+        "test/sources.test.js",
+        "test/claude-sessions.test.js"
+      ],
+      "file": "docs/features/codex-source/tasks/shared-scan-report.md",
+      "status": "done"
+    },
+    {
+      "id": "T4",
+      "title": "Прочитати лише дозволений початковий запис Codex",
+      "layer": "infra",
+      "deps": [
+        "T2"
+      ],
+      "acs": [
+        "AC-03",
+        "AC-14",
+        "AC-16",
+        "AC-17"
+      ],
+      "dod": "test/codex-session-meta.test.js вимірює байти й діапазони на обох форматах та доводить замкнену проєкцію, відсутність читання історії й виконання файлових перевірок T1; npm run verify проходить.",
+      "files_hint": [
+        "lib/codex/session-meta.js",
+        "test/codex-session-meta.test.js"
+      ],
+      "file": "docs/features/codex-source/tasks/bounded-session-meta.md",
+      "status": "done"
+    },
+    {
+      "id": "T5",
+      "title": "Зареєструвати Codex і вибрати представника розмови",
+      "layer": "infra",
+      "deps": [
+        "T3",
+        "T4"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-02",
+        "AC-03",
+        "AC-13",
+        "AC-14",
+        "AC-16"
+      ],
+      "dod": "test/codex-sessions.test.js доводить один узгоджений представник на ID, стабільний tie-break, виключення й часткові відмови обох форматів; npm run verify проходить.",
+      "files_hint": [
+        "lib/codex/index.js",
+        "lib/codex/sessions.js",
+        "test/codex-sessions.test.js",
+        "test/sources.test.js"
+      ],
+      "file": "docs/features/codex-source/tasks/codex-scan.md",
+      "status": "done"
+    },
+    {
+      "id": "T6",
+      "title": "Зберегти незалежні перевірені знімки джерел у RAM",
+      "layer": "app",
+      "deps": [
+        "T3"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-08",
+        "AC-12",
+        "AC-13",
+        "AC-14",
+        "AC-15"
+      ],
+      "dod": "test/session-state.test.js проходить повну таблицю переходів і перевіряє ізоляцію джерел/home, незмінність результатів та runId/revision; npm run verify проходить.",
+      "files_hint": [
+        "lib/session-state.js",
+        "test/session-state.test.js"
+      ],
+      "file": "docs/features/codex-source/tasks/source-snapshots.md",
+      "status": "done"
+    },
+    {
+      "id": "T7",
+      "title": "Підготувати вибір, глобальний порядок і свіжість індексу",
+      "layer": "domain",
+      "deps": [
+        "T3"
+      ],
+      "acs": [
+        "AC-04",
+        "AC-05",
+        "AC-06",
+        "AC-07",
+        "AC-09",
+        "AC-14"
+      ],
+      "dod": "test/session-index.test.js підтверджує query-валідацію, сортування перед лімітом, null/неповні кількості й усі часові межі; npm run verify проходить.",
+      "files_hint": [
+        "lib/session-index.js",
+        "test/session-index.test.js"
+      ],
+      "file": "docs/features/codex-source/tasks/index-projection.md",
+      "status": "done"
+    },
+    {
+      "id": "T8",
+      "title": "Зібрати SCR-01 із формою й узгодженим HTML-блоком",
+      "layer": "ui",
+      "deps": [
+        "T7"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-02",
+        "AC-04",
+        "AC-05",
+        "AC-06",
+        "AC-07",
+        "AC-09",
+        "AC-10",
+        "AC-16"
+      ],
+      "dod": "test/session-index-view.test.js підтверджує SCR-01 default/validation, структуру спільного блока, усі атрибути й екранування; npm run verify проходить.",
+      "files_hint": [
+        "views/session-index.js",
+        "public/style.css",
+        "test/session-index-view.test.js"
+      ],
+      "file": "docs/features/codex-source/tasks/index-html.md",
+      "status": "done"
+    },
+    {
+      "id": "T9",
+      "title": "Показати незалежні стани джерел і застарілі рядки",
+      "layer": "ui",
+      "deps": [
+        "T6",
+        "T8"
+      ],
+      "acs": [
+        "AC-12",
+        "AC-13",
+        "AC-14",
+        "AC-15"
+      ],
+      "dod": "test/session-index-view.test.js підтверджує всі стани SCR-01 WF-02–05/08, незалежність джерел, чесні кількості й незмінні часи stale; npm run verify проходить.",
+      "files_hint": [
+        "views/session-index.js",
+        "test/session-index-view.test.js"
+      ],
+      "file": "docs/features/codex-source/tasks/source-state-html.md",
+      "status": "done"
+    },
+    {
+      "id": "T10",
+      "title": "Підключити обидва джерела до сторінки й HTML-фрагмента",
+      "layer": "ports",
+      "deps": [
+        "T5",
+        "T6",
+        "T7",
+        "T9"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-04",
+        "AC-06",
+        "AC-07",
+        "AC-08",
+        "AC-12",
+        "AC-15",
+        "AC-17"
+      ],
+      "dod": "test/session-index-http.test.js, test/skeleton.test.js і чинні privacy-регресії проходять для обох GET-операцій; npm run verify проходить.",
+      "files_hint": [
+        "server.js",
+        "test/session-index-http.test.js",
+        "test/skeleton.test.js",
+        "test/session-index-privacy.test.js",
+        "test/oracle.js",
+        "test/runtime-guard.js"
+      ],
+      "file": "docs/features/codex-source/tasks/http-composition.md",
+      "status": "done"
+    },
+    {
+      "id": "T11",
+      "title": "Перевірити належність і версію HTML-фрагмента",
+      "layer": "ui",
+      "deps": [
+        "T10"
+      ],
+      "acs": [
+        "AC-11",
+        "AC-15",
+        "AC-16"
+      ],
+      "dod": "test/session-index-client.test.js підтверджує валідацію фрагмента, generation/runId/revision та збереження блока й часів при відмові; npm run verify проходить.",
+      "files_hint": [
+        "public/session-index.js",
+        "test/session-index-client.test.js"
+      ],
+      "file": "docs/features/codex-source/tasks/fragment-guards.md",
+      "status": "done"
+    },
+    {
+      "id": "T12",
+      "title": "Оновлювати видиму вкладку послідовними запитами",
+      "layer": "ui",
+      "deps": [
+        "T11"
+      ],
+      "acs": [
+        "AC-04",
+        "AC-08",
+        "AC-09",
+        "AC-10",
+        "AC-11",
+        "AC-15"
+      ],
+      "dod": "test/session-index-client.test.js доводить послідовність/видимість/retry, HTTP-тести підтверджують локальний script і повний no-JS шлях; npm run verify проходить.",
+      "files_hint": [
+        "public/session-index.js",
+        "server.js",
+        "test/session-index-client.test.js",
+        "test/session-index-http.test.js",
+        "test/session-index-privacy.test.js"
+      ],
+      "file": "docs/features/codex-source/tasks/visible-refresh.md",
+      "status": "done"
+    },
+    {
+      "id": "T13",
+      "title": "Перевірити приватність і матрицю файлових відмов наскрізно",
+      "layer": "tests",
+      "deps": [
+        "T12"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-03",
+        "AC-12",
+        "AC-13",
+        "AC-14",
+        "AC-15",
+        "AC-16",
+        "AC-17"
+      ],
+      "dod": "test/codex-source-acceptance.test.js і privacy-suite доводять матрицю відмов та нуль витоків/записів/зовнішніх передач із виміряними діапазонами на обох форматах; npm run verify проходить.",
+      "files_hint": [
+        "test/runtime-guard.js",
+        "test/oracle.js",
+        "test/session-index-privacy.test.js",
+        "test/codex-source-acceptance.test.js"
+      ],
+      "file": "docs/features/codex-source/tasks/privacy-failure-acceptance.md",
+      "status": "done"
+    },
+    {
+      "id": "T14",
+      "title": "Перевірити SCR-01 та свіжість у справжньому браузері",
+      "layer": "tests",
+      "deps": [
+        "T12"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-04",
+        "AC-05",
+        "AC-06",
+        "AC-07",
+        "AC-08",
+        "AC-09",
+        "AC-10",
+        "AC-11",
+        "AC-14",
+        "AC-15",
+        "AC-16"
+      ],
+      "dod": "test/session-index-browser.check.js реально проходить UI-матрицю, hidden/race/transport/restart і вимірювання ≤5 секунд; середовище й результат надано для T16, npm run verify проходить.",
+      "files_hint": [
+        "test/session-index-browser.check.js"
+      ],
+      "file": "docs/features/codex-source/tasks/browser-acceptance.md",
+      "status": "done"
+    },
+    {
+      "id": "T15",
+      "title": "Виміряти повну відповідь на 1000 сесій двох джерел",
+      "layer": "tests",
+      "deps": [
+        "T12"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-05",
+        "AC-17"
+      ],
+      "dod": "scripts/check-session-index.mjs реально виконує 30 повних читань 500+500, p95≤500 мс і перевірку непрочитаного хвоста; надано відтворюваний звіт для T16, npm run verify проходить.",
+      "files_hint": [
+        "scripts/check-session-index.mjs"
+      ],
+      "file": "docs/features/codex-source/tasks/latency-acceptance.md",
+      "status": "done"
+    },
+    {
+      "id": "T16",
+      "title": "Оновити документацію запуску й докази перевірок",
+      "layer": "docs",
+      "deps": [
+        "T13",
+        "T14",
+        "T15"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-08",
+        "AC-10",
+        "AC-12",
+        "AC-14",
+        "AC-15",
+        "AC-17"
+      ],
+      "dod": "README і architecture-map відповідають коду, локальні посилання коректні, validation.md містить фактичні роздільні докази unit/HTTP/browser/load/security без непідтверджених PASS; npm run verify проходить.",
+      "files_hint": [
+        "README.md",
+        "docs/architecture-map.md",
+        "docs/features/codex-source/validation.md"
+      ],
+      "file": "docs/features/codex-source/tasks/operating-docs.md",
+      "status": "done"
+    }
+  ]
+}

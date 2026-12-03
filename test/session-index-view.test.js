@@ -96,3 +96,49 @@ test('AC-08/10: skip warnings accompany preserved, sorted and limited rows', asy
     assert.equal((html.match(/class="note"/g) || []).length, 1);
   }
 });
+test('codex-source SCR-01: shared fragment and native form expose escaped index data', async () => {
+  const { renderIndexResult, renderIndexPage } = await import('../views/session-index.js');
+  const page = { selection: 'all', invalidSource: false, limit: 50, invalidLimit: false,
+    total: 1, shown: 1, countsComplete: true, runId: 'run', revision: 1, generatedAtMs: 100000,
+    sources: [], sessions: [{ sourceId: 'codex', sessionId: '<hostile>',
+      projectPath: '<img src=x onerror=alert(1)>', projectPathKind: 'cwd', sizeBytes: 123,
+      mtimeMs: 90000, verifiedAtMs: 100000, stale: false, recentlyModified: true }] };
+  const fragment = renderIndexResult(page);
+  assert.match(fragment, /^<section id="session-index-result"/);
+  assert.match(fragment, /data-run-id="run"/);
+  assert.match(fragment, /data-shown="1"/);
+  assert.match(fragment, /&lt;hostile&gt;/);
+  assert.match(fragment, /Working directory/);
+  assert.match(fragment, /Recently modified/);
+  assert.doesNotMatch(fragment, /<form|<script|<img/);
+  assert.equal((fragment.match(/<th scope="col"/g) || []).length, 7);
+  const html = renderIndexPage(page);
+  assert.ok(html.indexOf('</form>') < html.indexOf('<section id="session-index-result"'));
+  assert.match(html, /name="source"/);
+  assert.match(html, /name="limit"/);
+  const invalid = renderIndexResult({ ...page, selection: null, invalidSource: true,
+    total: null, shown: null, sessions: [], countsComplete: false });
+  assert.match(invalid, /Unknown source/);
+  assert.doesNotMatch(invalid, /<table|No sessions found|Refresh/);
+});
+test('codex-source AC-12/13/14/15: source diagnostics distinguish partial and unavailable from empty', async () => {
+  const { renderIndexResult } = await import('../views/session-index.js');
+  const page = { selection: 'claude', invalidSource: false, limit: 50, invalidLimit: false,
+    total: 0, shown: 0, countsComplete: false, runId: 'run', revision: 1,
+    generatedAtMs: 100000, sessions: [], sources: [
+      { sourceId: 'claude', label: 'Claude Code', rootState: 'available', complete: false,
+        skippedFiles: 3, skippedDirectories: 1, attemptedAtMs: 100000,
+        lastCompleteAtMs: null, knownCount: 0, staleCount: 0 },
+      { sourceId: 'codex', label: 'Codex', rootState: 'unavailable', complete: false,
+        skippedFiles: 0, skippedDirectories: 0, attemptedAtMs: 100000,
+        lastCompleteAtMs: null, knownCount: 0, staleCount: 0 },
+    ] };
+  const html = renderIndexResult(page);
+  assert.match(html, /Claude Code.*Partial/);
+  assert.match(html, /Codex.*Unavailable/);
+  assert.match(html, /Skipped files: 3/);
+  assert.match(html, /Inaccessible directories: 1/);
+  assert.match(html, /file count inside is unknown/);
+  assert.match(html, /No complete check yet/);
+  assert.doesNotMatch(html, /No sessions found/);
+});

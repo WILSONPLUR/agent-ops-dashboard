@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, fixtureHome } from './helpers.js';
+import { startServer, fixtureHome, codexFixtureHome } from './helpers.js';
 import * as fs from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -79,15 +79,14 @@ test('AC-01/02/11/12/13: independent metadata oracle matches full and limited HT
   const srv = await startServer();
   t.after(() => srv.close());
   const sorted = [...expected].sort((a, b) => b.mtimeMs - a.mtimeMs
-    || (a.projectName < b.projectName ? -1 : a.projectName > b.projectName ? 1 : 0)
     || (a.sessionId < b.sessionId ? -1 : a.sessionId > b.sessionId ? 1 : 0));
   // Let node:test flush its startup events before observing application output.
   await new Promise(resolve => setImmediate(resolve));
   for (const limit of [1, 1000]) {
-    const guard = observeRuntime(home, srv.base);
+    const guard = observeRuntime(home, srv.base, codexFixtureHome);
     let html;
     try {
-      html = await srv.text('/?limit=' + limit);
+      html = await srv.text('/?source=claude&limit=' + limit);
     } finally {
       guard.restore();
     }
@@ -97,12 +96,14 @@ test('AC-01/02/11/12/13: independent metadata oracle matches full and limited HT
     assert.deepEqual(guard.events.logs, []);
     const actual = oracle.sessionRows(html);
     assert.deepEqual(actual.map(({ utc, ...row }) => row), sorted.slice(0, limit).map(row => ({
-      ...row, mtimeMs: Math.floor(row.mtimeMs / 1000) * 1000, derivedPath: row.projectName.replaceAll('-', '/'),
+      sessionId: row.sessionId, sizeBytes: row.sizeBytes, mtimeMs: Math.trunc(row.mtimeMs), derivedPath: row.projectName.replaceAll('-', '/'),
     })));
-    for (const row of actual) assert.match(row.utc, /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC$/);
+    for (const row of actual) assert.match(row.utc, /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3} UTC$/);
     assert.match(html, /default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data:/);
     assert.doesNotMatch(html, /SYNTHETIC_PRIVATE_MARKER|<img|onerror="evil/);
-    assert.equal((html.match(/<script /g) || []).length, 1, 'only the existing theme script');
+    assert.deepEqual([...html.matchAll(/<script\b[^>]*src="([^"]+)"[^>]*><\/script>/g)].map(m => m[1]),
+      ['/theme.js', '/session-index.js'], 'only the two local scripts');
+    assert.equal((html.match(/<script /g) || []).length, 2);
   }
   assert.deepEqual(snapshot(home), before, 'source names, modes, bytes, content and mtime remain unchanged');
   assert.equal(oracle.sessionMetadata(join(fixtureHome, 'projects')).length, 6);

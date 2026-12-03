@@ -52,3 +52,38 @@ test('AC-05: omitted limit shows exactly the newest 50 of more available session
   assert.equal(page.sessions[0].sessionId, '59');
   assert.equal(page.sessions[49].sessionId, '10');
 });
+test('codex-source AC-04/05/07/09/14: selection, order, counts and recent boundaries', async () => {
+  const { projectSessionIndex, parseSource } = await import('../lib/session-index.js');
+  for (const values of [[], ['all'], ['claude'], ['codex']]) {
+    assert.equal(parseSource(values).invalidSource, false);
+  }
+  for (const values of [[''], ['unknown'], ['codex', 'claude']]) {
+    assert.deepEqual(parseSource(values), { selection: null, invalidSource: true });
+  }
+  const snapshot = { generatedAtMs: 100000, runId: 'run', revision: 1,
+    sources: [{ sourceId: 'claude', complete: true }, { sourceId: 'codex', complete: false }],
+    sessions: [
+      { sourceId: 'codex', sessionId: 'a', mtimeMs: 100000, stale: true },
+      { sourceId: 'claude', sessionId: 'a', mtimeMs: 100000 },
+      { sourceId: 'claude', sessionId: 'old', mtimeMs: 40000 },
+      { sourceId: 'claude', sessionId: 'older', mtimeMs: 39999 },
+      { sourceId: 'claude', sessionId: 'future', mtimeMs: 100001 },
+    ] };
+  const all = projectSessionIndex(snapshot, [], ['2']);
+  assert.deepEqual(all.sessions.map(s => s.sessionId), ['future', 'a']);
+  assert.equal(all.sessions[1].sourceId, 'claude');
+  assert.equal(all.total, 5);
+  assert.equal(all.shown, 2);
+  assert.equal(all.countsComplete, false);
+  const claude = projectSessionIndex(snapshot, ['claude']);
+  assert.equal(claude.total, 4);
+  assert.equal(claude.sources.length, 2);
+  assert.equal(claude.countsComplete, true);
+  assert.deepEqual(Object.fromEntries(claude.sessions.map(s => [s.sessionId, s.recentlyModified])),
+    { future: false, a: true, old: true, older: false });
+  const invalid = projectSessionIndex(snapshot, ['bad']);
+  assert.equal(invalid.total, null);
+  assert.equal(invalid.shown, null);
+  assert.deepEqual(invalid.sessions, []);
+  assert.equal(snapshot.sessions[0].recentlyModified, undefined);
+});

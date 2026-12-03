@@ -1,0 +1,2 @@
+{"timestamp":"2026-11-30T12:03:00.000Z","type":"session_meta","payload":{"id":"cccccccc-3333-4333-8333-333333333333","cwd":"/demo/codex/internal","source":{"subagent":{"thread_spawn":{"parent":"synthetic"}}}}}
+{"type":"event_msg","payload":{"message":"SYNTHETIC_PRIVATE_INTERNAL"}}

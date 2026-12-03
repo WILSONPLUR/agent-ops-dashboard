@@ -27,4 +27,25 @@ for (const project of readdirSync(root)) {
     pinned += 1;
   }
 }
+const codexRoot = join(dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'codex-home', 'sessions');
+for (const year of readdirSync(codexRoot)) {
+  for (const month of readdirSync(join(codexRoot, year))) {
+    for (const day of readdirSync(join(codexRoot, year, month))) {
+      const dir = join(codexRoot, year, month, day);
+      for (const name of readdirSync(dir)) {
+        if (!name.endsWith('.jsonl')) continue;
+        const file = join(dir, name);
+        if (!statSync(file).isFile()) continue;
+        const first = readFileSync(file, 'utf8').split('\n', 1)[0];
+        let timestamp;
+        try { timestamp = JSON.parse(first).timestamp; } catch { continue; }
+        if (!timestamp) continue;
+        const date = new Date(timestamp);
+        if (Number.isNaN(date.getTime())) continue;
+        utimesSync(file, date, date);
+        pinned++;
+      }
+    }
+  }
+}
 console.log(`fixture mtimes pinned: ${pinned} session files`);
