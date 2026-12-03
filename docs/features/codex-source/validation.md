@@ -173,3 +173,24 @@ T14 закрито окремими Chrome, часовим і native Safari acce
 README й architecture-map описують фактичний код. Наступний крок — незалежний
 `/sdd:review codex-source`, потім `/sdd:ship codex-source`. Merge/push/ship у
 цьому запуску не виконувалися.
+
+## Review fixes — 2026-12-03
+
+Після наступного незалежного review guard для AC-15 посилено: кожна клітинка
+Modified/Verified має містити власний `<time datetime>`, а рядок діагностики
+кожного джерела — очікувану кількість часових елементів. Регресійний unit-тест
+спочатку впав на відсутньому часі Modified (`true !== false`), після виправлення
+`test/session-index-client.test.js`: 10/10 pass. Повний `npm run verify` з доступом
+до loopback: **71 pass / 0 fail**. Chrome DOM suite після додавання двох випадків
+відсутнього часу: exit 0, 1/1 pass; 8/8 конфігурацій 360/1280 px × light/dark ×
+JS on/off, 0 зовнішніх запитів, 0 `pageerror`.
+
+Native Safari check розширено за `test-plan.md:194` і запущено з тимчасовими
+синтетичними home: `rtk node test/session-index-native-browser.check.js`, exit 0.
+Обидва випадки — без активного запиту та з утриманим запитом на момент
+приховування — дали реальний `visibilitychange: hidden`, приховану фазу понад
+10 секунд, **0 fetch у hidden**, і появу нового рядка через **6 мс** після
+`visible` (кожний випадок; межа ≤5000 мс). Запізнілий скасований запит не
+підмінив результат. Для запуску власник увімкнув Safari remote automation;
+після тесту `Allow remote automation and external agents` і `Show features for
+web developers` вимкнено та перевірено через CuaDriver.
